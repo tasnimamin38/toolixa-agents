@@ -125,17 +125,44 @@ class WorkflowFakeClient:
         available_tools = kwargs["tools"]
         assert len(available_tools) == 2
         tool_results = [item for item in messages if item.get("role") == "tool"]
-        if not tool_results:
-            tool_calls = [
-                {
-                    "id": f"{stage_id}-call-{index}",
-                    "type": "function",
-                    "function": {"name": item["function"]["name"], "arguments": "{}"},
-                }
-                for index, item in enumerate(available_tools, start=1)
-            ]
-            return model_response(tool_calls=tool_calls)
-
+        if stage_count == 1:
+            selected = next(
+                item for item in available_tools
+                if item["function"]["name"].endswith(".inspect")
+            )
+            return model_response(
+                tool_calls=[
+                    {
+                        "id": f"{stage_id}-inspect",
+                        "type": "function",
+                        "function": {
+                            "name": selected["function"]["name"],
+                            "arguments": "{}",
+                        },
+                    }
+                ]
+            )
+        if stage_count == 2:
+            if len(tool_results) != 1:
+                raise AssertionError("second stage tool must receive first tool evidence")
+            selected = next(
+                item for item in available_tools
+                if item["function"]["name"].endswith(".cross_check")
+            )
+            return model_response(
+                tool_calls=[
+                    {
+                        "id": f"{stage_id}-cross-check",
+                        "type": "function",
+                        "function": {
+                            "name": selected["function"]["name"],
+                            "arguments": "{}",
+                        },
+                    }
+                ]
+            )
+        if len(tool_results) != 2:
+            raise AssertionError("final stage answer must receive both tool results")
         if self.long_answer_stage == stage_id:
             answer = f"{stage_id} " + ("analysis " * 100)
         else:
@@ -178,22 +205,23 @@ def test_engineering_workflow_runs_three_specialists_in_order_and_hands_off_outp
     ]
     assert all(item["status"] == "succeeded" for item in result.output["stages"])
     assert [name for name, _ in tool_calls] == [
-        "software-engineer.cross_check",
         "software-engineer.inspect",
-        "code-reviewer.cross_check",
+        "software-engineer.cross_check",
         "code-reviewer.inspect",
-        "test-engineer.cross_check",
+        "code-reviewer.cross_check",
         "test-engineer.inspect",
+        "test-engineer.cross_check",
     ]
     assert all(trace_id == "shared-engineering-trace" for _, trace_id in tool_calls)
-    reviewer_prompt = client.calls[2]["messages"][1]["content"]
-    test_prompt = client.calls[4]["messages"][1]["content"]
+    reviewer_prompt = client.calls[3]["messages"][1]["content"]
+    test_prompt = client.calls[6]["messages"][1]["content"]
     assert "Verified output from software-engineer." in reviewer_prompt
     assert "Verified output from software-engineer." in test_prompt
     assert "Verified output from code-reviewer." in test_prompt
     assert result.usage["stages_completed"] == 3
     assert result.usage["tool_calls"] == 6
-    assert result.usage["total_tokens"] == 132
+    assert result.usage["steps"] == 9
+    assert result.usage["total_tokens"] == 198
 
 
 def test_workflow_rejects_missing_workspace_read_grant_before_provider_calls(tmp_path: Path):
@@ -274,9 +302,10 @@ def test_workflow_enforces_one_shared_model_step_budget_across_stages(tmp_path: 
 
     assert result.status is AgentStatus.FAILED
     assert result.diagnostics[-1]["kind"] == "budget_exceeded"
-    assert result.usage["steps"] == 2
+    assert result.usage["steps"] == 3
+    assert result.usage["tool_calls"] == 2
     assert result.usage["stages_completed"] == 1
-    assert client.stage_call_counts == {"software-engineer": 2}
+    assert client.stage_call_counts == {"software-engineer": 3}
 
 
 def test_workflow_enforces_one_shared_tool_call_budget_across_stages(tmp_path: Path):
