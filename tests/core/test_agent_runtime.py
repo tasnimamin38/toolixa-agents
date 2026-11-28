@@ -342,3 +342,112 @@ def test_tool_runtime_redacts_model_final_answers(tmp_path: Path):
     assert result.status is AgentStatus.SUCCEEDED
     assert secret not in result.output["answer"]
     assert "[REDACTED]" in result.output["answer"]
+
+
+class SecondaryEchoTool(EchoTool):
+    spec = ToolSpec(
+        "workspace.describe",
+        "Return a second independent workspace evidence record.",
+        ("workspace.read",),
+        {
+            "type": "object",
+            "properties": {"text": {"type": "string", "maxLength": 100}},
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    )
+
+
+def build_distinct_evidence_agent(client: SequenceClient):
+    return ToolAgent(
+        client,
+        AgentDefinition(
+            id="distinct-evidence-agent",
+            name="Distinct Evidence Agent",
+            system_prompt="Use two different registered evidence tools before concluding.",
+            tools=(EchoTool(), SecondaryEchoTool()),
+            min_tool_calls=2,
+            min_distinct_tools=2,
+        ),
+    )
+
+
+def test_agent_definition_rejects_invalid_distinct_tool_evidence_thresholds():
+    import pytest
+
+    with pytest.raises(ValueError, match="min_distinct_tools"):
+        AgentDefinition(
+            id="invalid-bool",
+            name="Invalid",
+            system_prompt="Test.",
+            tools=(EchoTool(), SecondaryEchoTool()),
+            min_distinct_tools=True,
+        )
+    with pytest.raises(ValueError, match="min_distinct_tools"):
+        AgentDefinition(
+            id="invalid-negative",
+            name="Invalid",
+            system_prompt="Test.",
+            tools=(EchoTool(), SecondaryEchoTool()),
+            min_distinct_tools=-1,
+        )
+    with pytest.raises(ValueError, match="registered tools"):
+        AgentDefinition(
+            id="too-many",
+            name="Invalid",
+            system_prompt="Test.",
+            tools=(EchoTool(),),
+            min_distinct_tools=2,
+        )
+
+
+def test_agent_requires_two_distinct_successful_tool_names(tmp_path: Path):
+    client = SequenceClient(
+        [
+            response(tool_calls=[tool_call("call_1", "workspace.echo", '{"text":"first"}')]),
+            response(tool_calls=[tool_call("call_2", "workspace.echo", '{"text":"second"}')]),
+            response("Completed without independent tool coverage."),
+        ]
+    )
+    agent = build_distinct_evidence_agent(client)
+    result = agent.run(
+        AgentRequest(
+            "distinct-evidence-agent",
+            {"prompt": "Inspect using independent evidence tools."},
+            workspace=str(tmp_path),
+            grants=frozenset({"workspace.read"}),
+        )
+    )
+
+    assert result.status is AgentStatus.FAILED
+    assert result.diagnostics[-1]["kind"] == "evidence_missing"
+    assert "distinct" in result.diagnostics[-1]["message"]
+    assert result.usage["tool_calls"] == 2
+
+
+def test_agent_succeeds_after_two_distinct_tools_return_valid_evidence(tmp_path: Path):
+    client = SequenceClient(
+        [
+            response(tool_calls=[tool_call("call_1", "workspace.echo", '{"text":"first"}')]),
+            response(
+                tool_calls=[
+                    tool_call("call_2", "workspace.describe", '{"text":"second"}')
+                ]
+            ),
+            response("Completed after two independent evidence tools."),
+        ]
+    )
+    agent = build_distinct_evidence_agent(client)
+    result = agent.run(
+        AgentRequest(
+            "distinct-evidence-agent",
+            {"prompt": "Inspect using independent evidence tools."},
+            workspace=str(tmp_path),
+            grants=frozenset({"workspace.read"}),
+        )
+    )
+
+    assert result.status is AgentStatus.SUCCEEDED
+    assert result.output["answer"] == "Completed after two independent evidence tools."
+    assert result.output["distinct_tools_executed"] == 2
+    assert result.output["tools_used"] == ["workspace.describe", "workspace.echo"]
