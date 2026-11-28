@@ -2,7 +2,7 @@
 
 **Release:** Experimental alpha on the feature/python-local-ai-gateway branch.
 
-The twelve specialist agents share one Python tool-calling runtime. Every model-driven specialist declares real domain tools, validates tool arguments against JSON schemas, requires the request's explicit permission grants, applies execution budgets and requires at least one successful tool call before reporting success. The thirteenth catalogue entry is the fixed Engineer → Reviewer → Test Engineer workflow. For the GitHub-only development path, run verification and agent execution on GitHub-hosted runners; do not create a local project environment.
+All registered specialist agents share one Python tool-calling runtime. Each model-driven specialist declares real domain tools, validates arguments against JSON schemas, requires explicit request-scoped permission grants, applies execution budgets and requires successful tool evidence before reporting success. The Engineering Workflow is a separately registered fixed Engineer → Reviewer → Test Engineer pipeline. The manifest-driven catalogue has no hard-coded agent-count limit. For the GitHub-only path, development, verification and agent execution run on GitHub-hosted runners; no local project environment is required.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ $env:TOOLIXA_MODEL = "provider-id/model-id"
 
 Use the exact model ID displayed by the Gateway. The model must support tool calling. No upstream provider key is passed to the agent; the Gateway looks it up in its encrypted local store.
 
-## Specialist portfolio
+## Registered specialist portfolio
 
 | Agent | Real tools | Main output |
 |---|---|---|
@@ -40,7 +40,7 @@ Use the exact model ID displayed by the Gateway. The model must support tool cal
 
 ## Engineering Workflow Orchestrator
 
-The Engineering Workflow entry runs the three engineering specialists in one fixed workflow:
+The Engineering Workflow entry currently runs three engineering specialists in one fixed workflow:
 
 1. Software Engineer — project inventory and implementation analysis.
 2. Code Reviewer — independent review of the workspace and Engineer's claims.
@@ -60,7 +60,7 @@ The workflow returns one JSON AgentResult with ordered stage summaries, the fina
 
 The repository includes a manual GitHub Actions workflow that resolves an Agent by its committed catalogue ID and runs it on a fresh GitHub-hosted runner. It requires repository Variables `TOOLIXA_GATEWAY_URL` and `TOOLIXA_MODEL`, plus Secret `TOOLIXA_API_KEY`, pointing to a trusted remote HTTPS-compatible endpoint. It rejects localhost/private endpoints and does not allow write, shell, browser or arbitrary network permissions. The workflow runs only when dispatched against `main`; see [GitHub Cloud Runner guide](github-cloud-runner-guide.md).
 
-## Optional self-hosted CLI examples
+## Optional local CLI examples (not required for the GitHub workflow)
 
 ~~~powershell
 python agents/07-software-engineer/main.py "Map the architecture and propose a safe refactor of the payment service" --workspace C:\projects\payments --grant workspace.read
