@@ -52,23 +52,31 @@ class FakeClient:
 
     def complete(self, **kwargs):
         self.calls += 1
-        if self.calls == 1:
-            calls = [
-                {
-                    "id": f"github-runner-tool-{index}",
-                    "type": "function",
-                    "function": {"name": name, "arguments": json.dumps(arguments)},
-                }
-                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
-            ]
-            message = {"role": "assistant", "content": None, "tool_calls": calls}
+        evidence_messages = [
+            item for item in kwargs["messages"] if item.get("role") == "tool"
+        ]
+        if self.calls in (1, 2):
+            if self.calls == 2 and len(evidence_messages) != 1:
+                raise AssertionError("second tool must receive first tool evidence")
+            name, arguments = self.tool_calls[self.calls - 1]
+            message = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"github-runner-tool-{self.calls}",
+                        "type": "function",
+                        "function": {"name": name, "arguments": json.dumps(arguments)},
+                    }
+                ],
+            }
             return {
                 "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
             }
-        self.evidence = [
-            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
-        ]
+        self.evidence = [item["content"] for item in evidence_messages]
+        if len(self.evidence) != 2:
+            raise AssertionError("final answer must receive both evidence records")
         return {
             "choices": [
                 {
@@ -210,16 +218,16 @@ def test_engineering_workflow_uses_fixed_registered_stages_and_read_only_grants(
     assert grants == frozenset({"workspace.read"})
 
 
-def test_engineering_workflow_requires_six_step_and_tool_call_budget(tmp_path: Path):
+def test_engineering_workflow_requires_nine_steps_and_six_tool_calls(tmp_path: Path):
     runner = load_runner()
     client = FakeClient("noop", {})
-    with pytest.raises(ValueError, match="at least six"):
+    with pytest.raises(ValueError, match="at least nine"):
         runner.run_registered_agent(
             "engineering-workflow",
             "Review the service.",
             ROOT,
             client=client,
-            max_steps=5,
+            max_steps=8,
         )
     with pytest.raises(ValueError, match="at least six"):
         runner.run_registered_agent(
