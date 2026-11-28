@@ -137,7 +137,8 @@ def build_agent() -> AgentDefinition:
             "or vector search; never claim semantic retrieval, internet search or persistent indexing."
         ),
         tools=(ListWorkspaceFilesTool(), ReadWorkspaceFileTool(), SearchLocalDocsTool()),
-        min_tool_calls=1,
+        min_tool_calls=2,
+        min_distinct_tools=2,
     )
 
 
