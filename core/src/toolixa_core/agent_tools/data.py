@@ -100,7 +100,9 @@ class ProfileCSVTool:
             sensitive = _is_sensitive(name)
             numeric = _numeric_values(rows, name)
             item: dict[str, Any] = {
-                "type": "numeric" if numeric is not None else ("empty" if not values else "categorical_or_mixed"),
+                "type": "numeric"
+                if numeric is not None
+                else ("empty" if not values else "categorical_or_mixed"),
                 "missing": missing[name],
                 "non_empty_profiled": len(values),
                 "sensitive_column": sensitive,
@@ -190,10 +192,14 @@ class CompareCSVDatasetsTool:
             before_numbers = _numeric_values(before_rows, name)
             after_numbers = _numeric_values(after_rows, name)
             before_type = (
-                "numeric" if before_numbers is not None else ("empty" if not before_values else "categorical_or_mixed")
+                "numeric"
+                if before_numbers is not None
+                else ("empty" if not before_values else "categorical_or_mixed")
             )
             after_type = (
-                "numeric" if after_numbers is not None else ("empty" if not after_values else "categorical_or_mixed")
+                "numeric"
+                if after_numbers is not None
+                else ("empty" if not after_values else "categorical_or_mixed")
             )
             if before_type != after_type:
                 type_changes.append({"column": name, "before": before_type, "after": after_type})
@@ -201,7 +207,8 @@ class CompareCSVDatasetsTool:
             column_quality[name] = {
                 "before_missing": len(before_rows) - len(before_values),
                 "after_missing": len(after_rows) - len(after_values),
-                "missing_delta": (len(after_rows) - len(after_values)) - (len(before_rows) - len(before_values)),
+                "missing_delta": (len(after_rows) - len(after_values))
+                - (len(before_rows) - len(before_values)),
                 "before_type": before_type,
                 "after_type": after_type,
                 "sensitive_column": sensitive,
@@ -229,6 +236,7 @@ class CompareCSVDatasetsTool:
 
         key_comparison: dict[str, Any] | None = None
         if key_columns:
+
             def key_set(rows: list[dict[str, str]]) -> tuple[set[tuple[str, ...]], int]:
                 counts: Counter[tuple[str, ...]] = Counter()
                 for row in rows:
@@ -270,7 +278,11 @@ class CompareCSVDatasetsTool:
             "sensitive_columns": sensitive_columns,
             "key_comparison": key_comparison,
             "matched_key_rows": key_comparison["matched_key_rows"] if key_comparison else None,
-            "before_only_key_rows": key_comparison["before_only_key_rows"] if key_comparison else None,
-            "after_only_key_rows": key_comparison["after_only_key_rows"] if key_comparison else None,
+            "before_only_key_rows": key_comparison["before_only_key_rows"]
+            if key_comparison
+            else None,
+            "after_only_key_rows": key_comparison["after_only_key_rows"]
+            if key_comparison
+            else None,
             "raw_rows_returned": 0,
         }

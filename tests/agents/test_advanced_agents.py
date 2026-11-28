@@ -53,8 +53,12 @@ ADVANCED = {
     },
     "10-data-analyst": {
         "id": "data-analyst",
-        "tools": {"workspace.list_files", "workspace.read_file", "data.profile_csv",
-            "data.compare_csv_datasets"},
+        "tools": {
+            "workspace.list_files",
+            "workspace.read_file",
+            "data.profile_csv",
+            "data.compare_csv_datasets",
+        },
         "path": "data.profile_csv",
         "arguments": {"path": "metrics.csv"},
         "fixture": "csv",

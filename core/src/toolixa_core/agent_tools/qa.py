@@ -142,9 +142,7 @@ class MapPythonTestCoverageTool:
                 break
             scanned += 1
             try:
-                tree = ast.parse(
-                    path.read_text(encoding="utf-8"), filename=relative.as_posix()
-                )
+                tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative.as_posix())
             except (OSError, UnicodeDecodeError):
                 continue
             except SyntaxError as exc:
@@ -204,7 +202,7 @@ class MapPythonTestCoverageTool:
                         or leaf in names
                         or record["name"].endswith(leaf)
                     ):
-                        references.append(f'{record["path"]}::{record["qualified"]}')
+                        references.append(f"{record['path']}::{record['qualified']}")
                 symbols.append(
                     {
                         "path": path,
@@ -223,18 +221,14 @@ class MapPythonTestCoverageTool:
             if truncated and len(symbols) >= max_symbols:
                 break
 
-        uncovered = sum(
-            item["coverage_state"] == "no_test_reference_found" for item in symbols
-        )
+        uncovered = sum(item["coverage_state"] == "no_test_reference_found" for item in symbols)
         return {
             "source_module_count": len(source_modules),
             "source_symbol_count": len(symbols),
             "test_function_count": len(test_records),
             "symbols_without_test_reference": uncovered,
             "static_reference_coverage_percent": (
-                round((len(symbols) - uncovered) / len(symbols) * 100, 2)
-                if symbols
-                else None
+                round((len(symbols) - uncovered) / len(symbols) * 100, 2) if symbols else None
             ),
             "symbols": symbols,
             "parse_errors": parse_errors[:100],

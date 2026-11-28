@@ -270,7 +270,6 @@ def test_python_module_graph_detects_local_import_cycle_and_external_modules(tmp
     assert "json" in result["external_imports"]
 
 
-
 def test_csv_comparator_reports_schema_key_quality_and_numeric_drift(tmp_path: Path):
     root = tmp_path / "workspace"
     root.mkdir()
@@ -343,8 +342,7 @@ def test_test_coverage_mapper_maps_source_symbols_to_test_evidence_and_gaps(tmp_
         encoding="utf-8",
     )
     (root / "app" / "refunds.py").write_text(
-        "def issue_refund(payment_id):\n"
-        "    return payment_id\n",
+        "def issue_refund(payment_id):\n    return payment_id\n",
         encoding="utf-8",
     )
     (root / "tests" / "test_payments.py").write_text(
@@ -360,10 +358,7 @@ def test_test_coverage_mapper_maps_source_symbols_to_test_evidence_and_gaps(tmp_
 
     result = MapPythonTestCoverageTool().invoke({"max_files": 100}, context(root))
 
-    symbols = {
-        (item["path"], item["symbol"]): item
-        for item in result["symbols"]
-    }
+    symbols = {(item["path"], item["symbol"]): item for item in result["symbols"]}
     fee = symbols[("app/payments.py", "calculate_fee")]
     charge = symbols[("app/payments.py", "PaymentService.charge")]
     refund = symbols[("app/refunds.py", "issue_refund")]
