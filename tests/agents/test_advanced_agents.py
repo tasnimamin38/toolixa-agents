@@ -132,23 +132,35 @@ class FakeClient:
 
     def complete(self, **kwargs):
         self.calls += 1
-        if self.calls == 1:
-            calls = [
-                {
-                    "id": f"advanced-call-{index}",
-                    "type": "function",
-                    "function": {"name": name, "arguments": json.dumps(arguments)},
-                }
-                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
-            ]
-            message = {"role": "assistant", "content": None, "tool_calls": calls}
+        tool_messages = [
+            item for item in kwargs["messages"] if item.get("role") == "tool"
+        ]
+        if self.calls in (1, 2):
+            if self.calls == 2:
+                self.intermediate_tool_content = [
+                    item["content"] for item in tool_messages
+                ]
+                if len(self.intermediate_tool_content) != 1:
+                    raise AssertionError("second tool must receive the first tool result")
+            name, arguments = self.tool_calls[self.calls - 1]
+            message = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"advanced-call-{self.calls}",
+                        "type": "function",
+                        "function": {"name": name, "arguments": json.dumps(arguments)},
+                    }
+                ],
+            }
             return {
                 "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}],
                 "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
             }
-        self.tool_content = [
-            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
-        ]
+        self.tool_content = [item["content"] for item in tool_messages]
+        if len(self.tool_content) != 2:
+            raise AssertionError("final answer must receive both tool results")
         return {
             "choices": [
                 {
@@ -261,7 +273,8 @@ def test_all_six_advanced_agents_execute_a_real_tool_call_end_to_end(tmp_path: P
         assert result.usage["tool_calls"] == 2
         assert result.output["distinct_tools_executed"] == 2
         assert len(result.output["tools_used"]) == 2
-        assert client.calls == 2
+        assert client.calls == 3
+        assert len(client.intermediate_tool_content) == 1
         assert len(client.tool_content) == 2
         assert all(client.tool_content)
 
