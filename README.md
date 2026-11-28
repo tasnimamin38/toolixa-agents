@@ -246,13 +246,9 @@ Choose a model that supports function/tool calling. The API key is a Toolixa Gat
 
 ### 5. Run the Engineering Workflow Orchestrator
 
-This runs the existing three engineering specialists in order. Set the Gateway environment variables from step 4 first:
+After the reviewed implementation is merged into `main`, run it through **GitHub Actions → Run a registered Toolixa agent**. Select `main`, enter `engineering-workflow`, provide the task and allow at least 9 model steps and 6 tool calls.
 
-```powershell
-python agents/13-engineering-workflow/main.py "Review the payments service and propose the safest reliability improvement" --workspace C:\\path\\to\\repo --grant workspace.read
-```
-
-The final JSON contains the Software Engineer analysis, independent Code Reviewer findings, Test Engineer plan and one aggregate budget report. Every stage must use a real read-only tool. The workflow stops on stage failure or exhausted budget; it does not change source files or run tests. See the [Engineering Workflow guide](docs/engineering-workflow-guide.md).
+Each of the three specialists uses two distinct registered tools in separate model turns, then synthesizes the evidence. The workflow is read-only: it does not change source files or execute project tests. It runs against the committed repository checkout on a temporary GitHub-hosted runner; no laptop project environment is required. See the [Engineering Workflow guide](docs/engineering-workflow-guide.md).
 
 Read the [Security Model](docs/security-model.md) before connecting credentials or enabling any additional capabilities.
 
