@@ -20,7 +20,8 @@ def build_agent() -> AgentDefinition:
             "integration gaps, compatibility risks and a concrete implementation map. Explicitly flag absent details. "
             "Do not call endpoints, fetch remote URLs, modify files or claim an integration has been deployed."
         ),
-        min_tool_calls=1,
+        min_tool_calls=2,
+        min_distinct_tools=2,
         tools=(
             ListWorkspaceFilesTool(),
             ReadWorkspaceFileTool(),
