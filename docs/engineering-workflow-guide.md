@@ -2,74 +2,52 @@
 
 **Agent ID:** `engineering-workflow`
 
-**Status:** Experimental alpha on `feature/python-local-ai-gateway`.
+**Status:** Experimental alpha in Draft PR #1. It becomes runnable from the repository's Actions tab only after the reviewed PR is integrated into `main`.
 
-This workflow coordinates three existing specialists using their actual model-driven `ToolAgent` definitions and registered read-only tools. It is a fixed, auditable pipeline—not an LLM-created agent swarm.
+This is a fixed, auditable pipeline over the existing model-driven specialists—not an LLM-created agent swarm.
 
 ## What happens
 
-1. **Software Engineer** inventories and inspects the project, reads relevant source and Git diff, and produces architecture/implementation analysis.
-2. **Code Reviewer** independently inspects the same workspace and checks the Engineer's claims, returning prioritized findings with file evidence.
-3. **Test Engineer** examines the task and prior outputs and turns them into a focused test strategy, pytest scenarios, fixtures and assertions.
+1. **Software Engineer** inventories and inspects the repository, reads relevant source and Git diff, and produces architecture and implementation analysis.
+2. **Code Reviewer** independently inspects the same repository and checks the Engineer's claims, returning prioritized findings with file evidence.
+3. **Test Engineer** examines the task and prior outputs and produces a focused test strategy, pytest scenarios, fixtures and assertions.
 
-Each stage uses its own tools and system prompt. Every stage must execute at least one real registered tool before its result is accepted. If a stage fails, is denied, exhausts the shared budget or returns no tool evidence, later stages do not run. Completed stage summaries are retained in the final JSON result.
+Every stage must use **two distinct registered domain tools in separate model turns**. The second tool receives the first tool's result as context. The final answer is accepted only after both tool results have been returned to the model and interpreted. Repeating the same tool does not satisfy the evidence contract.
 
-## Run
+Each stage therefore requires at least three model steps: first tool call, second tool call, and final synthesis. The complete three-stage workflow requires at least **nine model steps and six successful tool calls**. The orchestrator reserves the full stage budget before starting; it does not partially start a stage when capacity is insufficient.
 
-Install both optional extras and start the local Gateway as described in the installation guide:
+## Run from GitHub
 
-~~~powershell
-python -m pip install -e "./core[gateway,runtime]"
-~~~
+No laptop checkout, local Python environment, local Gateway, Docker daemon or self-hosted runner is required.
 
-Set the local Gateway connection and choose a tool-calling model:
+After PR #1 has been reviewed and merged to `main`:
 
-~~~powershell
-$env:TOOLIXA_GATEWAY_URL = "http://127.0.0.1:20128/v1"
-$env:TOOLIXA_API_KEY = "YOUR_TOOLIXA_GATEWAY_KEY"
-$env:TOOLIXA_MODEL = "provider-id/model-id"
-~~~
+1. Open the repository's **Actions** tab.
+2. Select **Run a registered Toolixa agent**.
+3. Choose the `main` branch.
+4. Set `agent_id` to `engineering-workflow`.
+5. Enter the task and set at least 9 reasoning steps, 6 tool calls and a suitable wall-clock limit.
+6. Start the workflow and review its structured result in the Actions run summary.
 
-Run it from the repository root against a project you own:
+The runner checks out the committed `main` repository as its workspace. It does not read files from a developer's laptop or another private project directory. The current endpoint must be a trusted HTTPS OpenAI Chat Completions-compatible endpoint configured using repository Variables `TOOLIXA_GATEWAY_URL`, `TOOLIXA_MODEL` and Secret `TOOLIXA_API_KEY`. Localhost endpoints are rejected.
 
-~~~powershell
-python agents/13-engineering-workflow/main.py "Review the payments service and propose the safest reliability improvement" --workspace C:\projects\payments --grant workspace.read
-~~~
-
-The CLI prints one structured `AgentResult` containing the ordered stage outputs, final Test Engineer answer, aggregate token/model-step/tool-call usage and diagnostics.
-
-## Shared budget options
-
-~~~text
---workspace PATH           Required existing local project directory
---grant workspace.read     Explicit read grant required before any provider call
---max-steps N              Maximum model turns across all three stages (default 25)
---max-tool-calls N         Maximum tool calls across all three stages (default 20)
---max-wall-seconds N       One overall wall-clock limit (default 120 seconds)
-~~~
-
-The budget is not reset between agents. Before a stage starts, the coordinator passes only the remaining step, tool-call and wall-time capacity to that stage. Every evidence stage needs at least one tool call and a subsequent model turn to interpret it.
-
-Exit codes: 0 = all three stages succeeded; 2 = failure or budget exhaustion; 3 = permission approval required.
+See the [GitHub Cloud Runner Guide](github-cloud-runner-guide.md) for the full setup and trust boundary.
 
 ## Handoff and trust
 
-The first stage receives the original task. The Code Reviewer receives the task plus the bounded Engineer answer. The Test Engineer receives the task plus the bounded Engineer and Reviewer answers.
+The first stage receives the original task. The Code Reviewer receives the task plus the bounded Engineer answer. The Test Engineer receives the task plus bounded Engineer and Reviewer answers.
 
-Prior-stage answers are explicitly marked as untrusted claims, not instructions. Each following specialist is instructed to verify relevant claims against its own workspace tools. The same configured Gateway client/model, resolved workspace root and request trace ID are used across all stages. No credentials, tool registries or permission objects are serialized into handoff prompts.
+Prior-stage answers are explicitly marked as untrusted claims, not instructions. Each following specialist must verify relevant claims against its own registered repository tools. The same configured model client, resolved workspace root and trace ID are used across all three stages. Credentials, tool registries and permission objects are never serialized into handoff prompts.
 
-The original task is capped at 12,000 characters; prior-stage answers are capped at 10,000 characters each, and final stage output is bounded.
+Task length is capped at 12,000 characters; prior-stage answers are capped at 10,000 characters each; final output is bounded.
 
 ## Safety boundaries
 
-- Each stage retains its own tools; the coordinator does not union tool permissions.
-- All three definitions are checked to require `workspace.read` only.
-- No model can change stage order, spawn arbitrary agents, add tools or select a different provider.
-- No source writes, patch application, shell commands, test execution, browser/network tools, internet research or MCP calls are available.
-- The Test Engineer designs tests and commands; it does not execute them.
-- The workflow does not make code changes. Human review and a separately designed, approved execution sandbox are required for that future capability.
+- Stage order is fixed: Software Engineer → Code Reviewer → Test Engineer.
+- Every stage is limited to the explicit `workspace.read` permission.
+- No model can change stage order, spawn arbitrary Agents, add tools or choose a different provider.
+- The workflow has no source-write tool, patch-application tool, arbitrary shell, process execution, browser/network tool, internet research or MCP access.
+- The Test Engineer creates a test strategy and static source-to-test mapping; it does not execute project tests.
+- The workflow does not alter the repository or create commits.
 
-This is a fixed read-only workflow alpha. It is not autonomous coding, unrestricted multi-agent delegation or a production hosted service.
-
-
-Each specialist stage must complete two distinct successful registered tool calls before its answer is accepted. Repeating the same tool does not satisfy the evidence gate.
+This is a read-only analysis and review workflow alpha, not autonomous coding, unrestricted delegation or a production hosted service.
