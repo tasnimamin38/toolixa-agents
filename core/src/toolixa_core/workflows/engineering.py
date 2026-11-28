@@ -28,6 +28,8 @@ class WorkflowStage:
             raise ValueError("workflow stage ID must match its AgentDefinition")
         if not self.definition.tools:
             raise ValueError("workflow stages must register at least one read-only tool")
+        if self.definition.min_distinct_tools < 2:
+            raise ValueError("workflow stages require at least two distinct evidence tools")
         for tool in self.definition.tools:
             permissions = set(tool.spec.required_permissions)
             if permissions != {"workspace.read"}:
