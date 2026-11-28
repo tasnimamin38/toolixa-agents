@@ -66,7 +66,7 @@ class _TestReferenceVisitor(ast.NodeVisitor):
                 "name": node.name,
                 "qualified": ".".join([*self.current_class, node.name]),
                 "line": node.lineno,
-                "names": set(self.imported_names),
+                "names": set(),
                 "modules": set(self.imported_modules),
             }
             self.tests.append(self._current_test)
