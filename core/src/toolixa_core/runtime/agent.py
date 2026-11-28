@@ -26,6 +26,7 @@ class AgentDefinition:
     system_prompt: str
     tools: tuple[Tool, ...]
     min_tool_calls: int = 0
+    min_distinct_tools: int = 0
 
     def __post_init__(self) -> None:
         if not self.id.strip() or not self.name.strip() or not self.system_prompt.strip():
@@ -38,9 +39,19 @@ class AgentDefinition:
             raise ValueError("min_tool_calls must be a non-negative integer")
         if self.min_tool_calls and not self.tools:
             raise ValueError("minimum tool evidence requires at least one registered tool")
+        if (
+            not isinstance(self.min_distinct_tools, int)
+            or isinstance(self.min_distinct_tools, bool)
+            or self.min_distinct_tools < 0
+        ):
+            raise ValueError("min_distinct_tools must be a non-negative integer")
         names = [tool.spec.name for tool in self.tools]
         if len(names) != len(set(names)):
             raise ValueError("agent tool names must be unique")
+        if self.min_distinct_tools > len(names):
+            raise ValueError("min_distinct_tools cannot exceed the number of registered tools")
+        if self.min_distinct_tools > self.min_tool_calls:
+            raise ValueError("min_tool_calls must be at least min_distinct_tools")
 
 
 class ToolAgent:
@@ -141,6 +152,7 @@ class ToolAgent:
         tool_names = self.registry.names()
         denied_tool = False
         completed_calls = 0
+        successful_tool_names: set[str] = set()
 
         while True:
             try:
@@ -177,11 +189,24 @@ class ToolAgent:
                     answer = assistant.get("content")
                     if not isinstance(answer, str):
                         raise ProviderError("assistant returned no final text answer")
-                    if completed_calls < self.definition.min_tool_calls:
+                    missing_tool_calls = completed_calls < self.definition.min_tool_calls
+                    missing_distinct_tools = (
+                        len(successful_tool_names) < self.definition.min_distinct_tools
+                    )
+                    if missing_tool_calls or missing_distinct_tools:
+                        requirements = []
+                        if missing_tool_calls:
+                            requirements.append(
+                                f"{self.definition.min_tool_calls} successful registered tool call(s)"
+                            )
+                        if missing_distinct_tools:
+                            requirements.append(
+                                f"{self.definition.min_distinct_tools} distinct successful registered tool(s)"
+                            )
                         return self._failure(
                             request,
                             "evidence_missing",
-                            f"agent requires at least {self.definition.min_tool_calls} successful registered tool call(s) before reporting success",
+                            "agent requires at least " + " and ".join(requirements) + " before reporting success",
                             diagnostics=diagnostics,
                             usage=total_usage,
                             steps=tracker.steps,
@@ -196,11 +221,14 @@ class ToolAgent:
                             "answer": redact(answer),
                             "tools_available": list(tool_names),
                             "tool_calls_executed": completed_calls,
+                            "distinct_tools_executed": len(successful_tool_names),
+                            "tools_used": sorted(successful_tool_names),
                         },
                         usage={
                             **total_usage,
                             "model": getattr(self.client, "model", ""),
                             "tool_calls": completed_calls,
+                            "distinct_tools": len(successful_tool_names),
                             "steps": tracker.steps,
                         },
                         diagnostics=tuple(diagnostics),
@@ -295,6 +323,7 @@ class ToolAgent:
                     )
                     if name in tool_names and "error" not in result:
                         completed_calls += 1
+                        successful_tool_names.add(name)
             except BudgetExceeded as exc:
                 diagnostics.append(self._diagnostic("budget_exceeded", str(exc)))
                 return self._failure(
