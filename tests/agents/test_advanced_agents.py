@@ -55,7 +55,8 @@ ADVANCED = {
         "arguments": {"path": "module.py"},
         "second_path": "qa.map_python_test_coverage",
         "second_arguments": {},
-        "fixture": "source",    },
+        "fixture": "source",
+    },
     "10-data-analyst": {
         "id": "data-analyst",
         "tools": {
