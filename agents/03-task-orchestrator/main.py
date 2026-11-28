@@ -86,7 +86,8 @@ def build_agent() -> AgentDefinition:
             "grant permissions, execute tasks or imply work has been performed."
         ),
         tools=(ValidateTaskGraphTool(), AnalyzeDeliveryPlanTool()),
-        min_tool_calls=1,
+        min_tool_calls=2,
+        min_distinct_tools=2,
     )
 
 
