@@ -52,7 +52,7 @@ The Gateway accepts trusted upstream endpoints implementing the OpenAI Chat Comp
 
 ## Agent portfolio
 
-### Six bounded starter agents
+### Original starter-agent family
 
 1. Dev Copilot — read-only Python workspace inventory and syntax analysis.
 2. Aegis Security — passive local secret-pattern and risky-code checks.
@@ -61,7 +61,7 @@ The Gateway accepts trusted upstream endpoints implementing the OpenAI Chat Comp
 5. Content Maestro — editorial briefs and fact-check requirements; it does not browse.
 6. Web Scraper — parses supplied local HTML; it does not crawl the internet.
 
-### Six model-driven specialist agents
+### Model-driven specialist agents
 
 1. Software Engineer — maps a codebase, reads source, inspects AST and Git diff, and proposes an implementation plan or patch text.
 2. Code Reviewer — reviews diffs and source, prioritizing actionable correctness/security findings.
@@ -74,7 +74,7 @@ Each specialist has a distinct tool set and system instructions. All six require
 
 ### Engineering Workflow Orchestrator
 
-The thirteenth catalogue entry runs three of the specialists above as a single fixed workflow:
+The separately registered Engineering Workflow entry runs three of the specialists above as a single fixed workflow:
 
 1. Software Engineer: project analysis.
 2. Code Reviewer: independent findings.
@@ -101,7 +101,7 @@ Prompts, repository contents, retrieved passages, provider output and tool resul
 
 ## Current gaps
 
-- Gateway/provider runtime and thirteen-agent catalogue are still on the Draft PR branch, not deployed as a backend to Vercel.
+- Gateway/provider runtime and the manifest-discovered Agent catalogue remain in Draft PR #1; they are not deployed as a backend to Vercel.
 - Native Anthropic/Gemini protocols, arbitrary REST adapters and OAuth are not yet implemented.
 - MCP client/server registration and permission-aware tool execution are not implemented.
 - Dynamic/model-selected agent graphs, parallel delegation, persistent vector memory, browser automation and controlled write/execute sandboxes are not implemented.
@@ -109,7 +109,7 @@ Prompts, repository contents, retrieved passages, provider output and tool resul
 
 ## Roadmap
 
-1. Experimental foundation: six bounded agents, Python core interfaces and static directory — on main.
+1. Experimental foundation: initial agents, Python core interfaces and static directory — on main.
 2. Local Gateway, model specialist runtime and fixed engineering workflow alpha — Draft PR #1.
 3. Beta capabilities: native provider protocols, Python MCP SDK integration, persistent source-aware memory, dynamic but permission-constrained delegation and a reviewed approval/patch workflow.
 4. Production gate: isolated execution, network egress controls, comprehensive adversarial tests, audit trail, authentication/rate limits and independent security review.
