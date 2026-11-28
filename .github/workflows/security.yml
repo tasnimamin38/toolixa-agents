@@ -18,9 +18,12 @@ jobs:
   dependency-audit:
     name: Audit declared third-party runtime dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out repository
+      - name: Check out repository without persisting credentials
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
