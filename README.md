@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/readme-hero.svg" alt="Toolixa Agents — a local-first ecosystem for modular AI agents" width="100%" />
+  <img src="assets/readme-hero.svg" alt="Toolixa Agents — an extensible ecosystem for expert AI agents" width="100%" />
 
   <p><strong>Build, connect and operate modular AI agents with your own models, tools and runtime.</strong></p>
 
@@ -7,7 +7,7 @@
     <a href="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/ci.yml"><img src="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
     <a href="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/security.yml"><img src="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/security.yml/badge.svg?branch=main" alt="Dependency security status" /></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" />
-    <img src="https://img.shields.io/badge/Architecture-Local--first-16A085" alt="Local-first architecture" />
+    <img src="https://img.shields.io/badge/Architecture-GitHub--first-16A085" alt="GitHub-first architecture" />
     <img src="https://img.shields.io/badge/Stage-Experimental-orange" alt="Experimental alpha" />
     <img src="https://img.shields.io/badge/License-Not%20selected-lightgrey" alt="No license selected" />
   </p>
@@ -25,7 +25,7 @@
 
 ## Project at a glance
 
-Toolixa Agents is evolving from a static agent directory and Python starter SDK into a **local-first AI gateway and agent runtime**. You bring the provider accounts, API credentials and machine or server that runs the agents. Toolixa provides the modular contracts and control layers.
+Toolixa Agents is evolving into a **GitHub-first, cloud-executed expert-agent platform**. GitHub is the canonical development workspace, source of truth and CI environment. Agents use a shared runtime, specialist tools and BYOK model endpoints; optional local Gateway code remains separate from the GitHub-hosted development and execution path.
 
 | Principle | What it means |
 |---|---|
@@ -39,19 +39,19 @@ Toolixa Agents is evolving from a static agent directory and Python starter SDK 
 
 <div align="center">
   <h3>EXPERIMENTAL MODEL-DRIVEN AGENT ALPHA · REVIEW PENDING</h3>
-  <p><strong>Bounded tool-calling runtime · 13 agents · fixed engineering workflow · independent security review pending</strong></p>
+  <p><strong>Evidence-backed tool-calling runtime · manifest-discovered expert agents · controlled orchestration · independent security review pending</strong></p>
 </div>
 
-**Main-branch rule:** `main` is the canonical integration branch. All work in this upgrade is maintained on a branch descended from `main` and reviewed through Draft [Pull Request #1](https://github.com/tasnimamin38/toolixa-agents/pull/1). The 13-agent capability upgrade, advanced shared tools, Gateway and GitHub-hosted runner are **not merged or deployed to the live site** until that PR is reviewed and merged.
+**Main-branch rule:** `main` is the only canonical integration branch. Pull Request #1 is based directly on `main`; all current changes are descendants of it. New work must remain connected to this mainline and be integrated through reviewed, passing pull requests. No incomplete or failing change is merged or deployed.
 
-The current feature branch upgrades the six original starters into the shared model-driven runtime, retains six domain specialists and the fixed three-stage engineering workflow, and adds a catalogue-bound GitHub Actions runner. Every model-driven agent requires at least one successful registered tool call before it can report success. The latest verified GitHub-hosted suite passed 112 tests; the independent security review and actual remote-model invocation remain outstanding.
+The current feature branch upgrades the original agent implementations into a shared model-driven runtime, adds domain-specialist capabilities and a fixed engineering workflow, and provides a catalogue-bound GitHub Actions runner. Every model-driven Agent must satisfy its evidence gate before reporting success. The latest review found and corrected a Test Engineer reference-mapping defect; fresh full-head CI and independent security review remain release gates. A real remote-model run also requires a configured HTTPS BYOK endpoint.
 
 | Area | Current state |
 |---|---|
 | Canonical integration branch | `main` |
 | Expert-agent upgrade | Draft PR #1, descended from `main` |
 | Shared model-driven runtime and evidence gate | Draft PR #1 |
-| 13 catalogued agent definitions | Draft PR #1 |
+| Manifest-discovered Agent catalogue | Draft PR #1 |
 | Advanced domain-analysis tools | Draft PR #1 |
 | Manual GitHub-hosted Agent runner | Draft PR #1; requires a remote HTTPS BYOK endpoint |
 | Local AI Gateway | Draft PR #1; single-user loopback alpha |
@@ -80,7 +80,7 @@ This is **not production-ready software**. The gateway is a single-user, loopbac
   </tr>
   <tr>
     <td valign="top">
-      <h3>04 · Thirteen agents</h3>
+      <h3>04 · Extensible Agent Portfolio</h3>
       Six bounded starters, six model-driven specialists and one fixed multi-agent engineering workflow.
     </td>
     <td valign="top">
@@ -96,7 +96,7 @@ This is **not production-ready software**. The gateway is a single-user, loopbac
 
 ## Expert agent directory
 
-All 12 specialist agents use the same model-driven runtime and require at least one successful registered tool call before reporting success. The thirteenth entry is a fixed sequential workflow over three real specialists. Agent definitions, registered tools, catalog metadata and tests are kept together in this repository.
+All registered expert agents use the shared model-driven runtime, expose domain-specific registered tools and require successful tool evidence before reporting success. The Engineering Workflow is a fixed sequential workflow over three real specialists. Agent definitions, tools, catalogue metadata and tests are kept together in this repository. The catalogue discovers manifests dynamically; there is no fixed agent-count limit.
 
 | Agent | Expert task capability | Current hard boundary |
 |---|---|---|
@@ -141,7 +141,7 @@ flowchart LR
     ROUTER --> MODEL["Your configured model endpoint"]
 
     RUNTIME["ToolAgent runtime"] --> API
-    TOOLS["13 agents · registered read-only tools"] --> RUNTIME
+    TOOLS["manifest-discovered agents · registered tools"] --> RUNTIME
     MCP["MCP servers and tools"] -. "future Phase 2" .-> RUNTIME
 ```
 
