@@ -260,7 +260,8 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
         assert result.usage["tool_calls"] == 2
         assert result.output["distinct_tools_executed"] == 2
         assert len(result.output["tools_used"]) == 2
-        assert client.calls == 2
+        assert client.calls == 3
+        assert len(client.intermediate_evidence) == 1
         assert len(client.evidence) == 2
         assert all(client.evidence)
         assert result.output["answer"] == "Completed analysis from registered domain evidence."
