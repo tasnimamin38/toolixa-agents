@@ -62,9 +62,7 @@ def stage_definitions():
     return tuple(stages), calls
 
 
-def model_response(
-    content: str | None = None, tool_calls: list[dict[str, Any]] | None = None
-):
+def model_response(content: str | None = None, tool_calls: list[dict[str, Any]] | None = None):
     message: dict[str, Any] = {"role": "assistant", "content": content}
     if tool_calls is not None:
         message["tool_calls"] = tool_calls
