@@ -163,12 +163,18 @@ def prepare_agent_workspace(folder: str, root: Path) -> None:
 def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Path):
     scenarios = {
         "01-dev-copilot": (
-            "workspace.list_files", {"max_files": 20},
-            "python.inspect_file", {"path": "module.py"}, True,
+            "workspace.list_files",
+            {"max_files": 20},
+            "python.inspect_file",
+            {"path": "module.py"},
+            True,
         ),
         "02-aegis-security": (
-            "security.audit_source", {"max_files": 20},
-            "security.inspect_python_ast", {"path": "config.py"}, True,
+            "security.audit_source",
+            {"max_files": 20},
+            "security.inspect_python_ast",
+            {"path": "config.py"},
+            True,
         ),
         "03-task-orchestrator": (
             "orchestration.validate_task_graph",
@@ -178,11 +184,15 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
             False,
         ),
         "04-rag-chatbot": (
-            "workspace.list_files", {"max_files": 20},
-            "research.search_local_docs", {"query": "refund", "max_results": 5}, True,
+            "workspace.list_files",
+            {"max_files": 20},
+            "research.search_local_docs",
+            {"query": "refund", "max_results": 5},
+            True,
         ),
         "05-content-maestro": (
-            "workspace.list_files", {"max_files": 20},
+            "workspace.list_files",
+            {"max_files": 20},
             "content.validate_editorial_brief",
             {
                 "title": "Refund rights",
@@ -199,8 +209,11 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
             True,
         ),
         "06-web-scraper": (
-            "html.extract_file", {"path": "page.html", "max_links": 10},
-            "html.crawl_local_site", {"start_path": "page.html"}, True,
+            "html.extract_file",
+            {"path": "page.html", "max_links": 10},
+            "html.crawl_local_site",
+            {"start_path": "page.html"},
+            True,
         ),
     }
     for folder, (
