@@ -70,3 +70,6 @@ The original task is capped at 12,000 characters; prior-stage answers are capped
 - The workflow does not make code changes. Human review and a separately designed, approved execution sandbox are required for that future capability.
 
 This is a fixed read-only workflow alpha. It is not autonomous coding, unrestricted multi-agent delegation or a production hosted service.
+
+
+Each specialist stage must complete two distinct successful registered tool calls before its answer is accepted. Repeating the same tool does not satisfy the evidence gate.
