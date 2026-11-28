@@ -429,11 +429,7 @@ def test_agent_succeeds_after_two_distinct_tools_return_valid_evidence(tmp_path:
     client = SequenceClient(
         [
             response(tool_calls=[tool_call("call_1", "workspace.echo", '{"text":"first"}')]),
-            response(
-                tool_calls=[
-                    tool_call("call_2", "workspace.describe", '{"text":"second"}')
-                ]
-            ),
+            response(tool_calls=[tool_call("call_2", "workspace.describe", '{"text":"second"}')]),
             response("Completed after two independent evidence tools."),
         ]
     )
