@@ -127,8 +127,7 @@ class WorkflowFakeClient:
         tool_results = [item for item in messages if item.get("role") == "tool"]
         if stage_count == 1:
             selected = next(
-                item for item in available_tools
-                if item["function"]["name"].endswith(".inspect")
+                item for item in available_tools if item["function"]["name"].endswith(".inspect")
             )
             return model_response(
                 tool_calls=[
@@ -146,7 +145,8 @@ class WorkflowFakeClient:
             if len(tool_results) != 1:
                 raise AssertionError("second stage tool must receive first tool evidence")
             selected = next(
-                item for item in available_tools
+                item
+                for item in available_tools
                 if item["function"]["name"].endswith(".cross_check")
             )
             return model_response(
