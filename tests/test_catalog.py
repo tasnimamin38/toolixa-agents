@@ -31,7 +31,9 @@ def test_catalog_contains_expert_agents_with_unique_ids_and_valid_paths():
 def test_catalog_discovers_additional_agent_manifests_without_a_fixed_limit(tmp_path: Path):
     agent_dir = tmp_path / "agents" / "future-expert"
     agent_dir.mkdir(parents=True)
-    (agent_dir / "main.py").write_text("def build_agent():\n    return object()\n", encoding="utf-8")
+    (agent_dir / "main.py").write_text(
+        "def build_agent():\n    return object()\n", encoding="utf-8"
+    )
     (agent_dir / "README.md").write_text("# Future Expert\n", encoding="utf-8")
     manifest = {
         "schema_version": 1,
