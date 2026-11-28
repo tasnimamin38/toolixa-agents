@@ -16,13 +16,13 @@ on:
         type: choice
         required: true
         default: '12'
-        options: ['6', '10', '12', '20', '25']
+        options: ['9', '10', '12', '20', '25']
       max_tool_calls:
         description: Maximum registered tool calls
         type: choice
         required: true
         default: '12'
-        options: ['5', '10', '12', '20', '25']
+        options: ['6', '10', '12', '20', '25']
       max_wall_seconds:
         description: Overall execution budget in seconds
         type: choice
