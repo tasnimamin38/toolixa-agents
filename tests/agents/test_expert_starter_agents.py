@@ -180,7 +180,12 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
             "orchestration.validate_task_graph",
             {"tasks": [{"id": "design"}, {"id": "build", "depends_on": ["design"]}]},
             "orchestration.analyze_delivery_plan",
-            {"tasks": [{"id": "design", "duration_hours": 2}, {"id": "build", "depends_on": ["design"], "duration_hours": 3}]},
+            {
+                "tasks": [
+                    {"id": "design", "duration_hours": 2},
+                    {"id": "build", "depends_on": ["design"], "duration_hours": 3},
+                ]
+            },
             False,
         ),
         "04-rag-chatbot": (
