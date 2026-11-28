@@ -169,9 +169,9 @@ def run_registered_agent(
     if not root.is_dir():
         raise ValueError("GitHub workspace must be an existing directory")
     runtime, grants = build_registered_runtime(agent_id, root, client)
-    if agent_id == EngineeringWorkflow.AGENT_ID and (max_steps < 6 or max_tool_calls < 6):
+    if agent_id == EngineeringWorkflow.AGENT_ID and (max_steps < 9 or max_tool_calls < 6):
         raise ValueError(
-            "engineering-workflow requires at least six steps and tool calls for distinct evidence"
+            "engineering-workflow requires at least nine steps and six tool calls for sequential distinct evidence"
         )
     request = AgentRequest(
         agent_id=agent_id,
