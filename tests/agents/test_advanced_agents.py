@@ -132,14 +132,10 @@ class FakeClient:
 
     def complete(self, **kwargs):
         self.calls += 1
-        tool_messages = [
-            item for item in kwargs["messages"] if item.get("role") == "tool"
-        ]
+        tool_messages = [item for item in kwargs["messages"] if item.get("role") == "tool"]
         if self.calls in (1, 2):
             if self.calls == 2:
-                self.intermediate_tool_content = [
-                    item["content"] for item in tool_messages
-                ]
+                self.intermediate_tool_content = [item["content"] for item in tool_messages]
                 if len(self.intermediate_tool_content) != 1:
                     raise AssertionError("second tool must receive the first tool result")
             name, arguments = self.tool_calls[self.calls - 1]
