@@ -52,9 +52,7 @@ class FakeClient:
 
     def complete(self, **kwargs):
         self.calls += 1
-        evidence_messages = [
-            item for item in kwargs["messages"] if item.get("role") == "tool"
-        ]
+        evidence_messages = [item for item in kwargs["messages"] if item.get("role") == "tool"]
         if self.calls in (1, 2):
             if self.calls == 2 and len(evidence_messages) != 1:
                 raise AssertionError("second tool must receive first tool evidence")
