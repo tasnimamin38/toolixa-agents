@@ -2,7 +2,7 @@
 
 **Release:** Experimental alpha on the feature/python-local-ai-gateway branch.
 
-All registered specialist agents share one Python tool-calling runtime. Each model-driven specialist declares real domain tools, validates arguments against JSON schemas, requires explicit request-scoped permission grants, applies execution budgets and requires successful tool evidence before reporting success. The Engineering Workflow is a separately registered fixed Engineer → Reviewer → Test Engineer pipeline. The manifest-driven catalogue has no hard-coded agent-count limit. For the GitHub-only path, development, verification and agent execution run on GitHub-hosted runners; no local project environment is required.
+All registered specialist agents share one Python tool-calling runtime. Each model-driven specialist declares real domain tools, validates arguments against JSON schemas, requires explicit request-scoped permission grants, applies execution budgets and requires at least two distinct successful domain-tool calls before reporting success. The Engineering Workflow is a separately registered fixed Engineer → Reviewer → Test Engineer pipeline. The manifest-driven catalogue has no hard-coded agent-count limit. For the GitHub-only path, development, verification and agent execution run on GitHub-hosted runners; no local project environment is required.
 
 ## Prerequisites
 
