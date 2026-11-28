@@ -38,7 +38,13 @@ class FakeClient:
             (
                 second_tool_name,
                 second_arguments
-                or {"tasks": [{"id": "design", "duration_hours": 2}, {"id": "build", "depends_on": ["design"], "duration_hours": 3}]},
+                or {
+                    "tasks": [
+                        {"id": "design", "duration_hours": 2},
+                        {"id": "build", "depends_on": ["design"], "duration_hours": 3},
+                        {"id": "verify", "depends_on": ["build"], "duration_hours": 1},
+                    ]
+                },
             ),
         )
         self.calls = 0
