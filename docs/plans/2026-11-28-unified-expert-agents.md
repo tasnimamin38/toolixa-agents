@@ -12,7 +12,9 @@
 
 - GitHub is the sole development workspace and persistent source of truth. No user laptop files, local Python environments, Docker containers or self-hosted runners are required or created.
 - All ongoing work remains a descendant of `main` and is delivered through Pull Request #1 until the reviewed integration is ready.
-- Every catalogued agent must use the shared model-driven runtime, expose a non-empty domain-specific tool set, and require at least one successful registered tool call before reporting success.
+- Every discovered Agent manifest must resolve to a real executable AgentDefinition or explicitly typed workflow, expose multiple meaningful domain-specific tools where the domain requires them, and require successful tool evidence before reporting success. The registry has no fixed agent-count ceiling.
+- Expert-level acceptance is capability-based, not name- or prompt-based: every Agent needs domain reasoning instructions, deterministic evidence tools, task planning, bounded execution, explicit permissions, result validation, error handling and adversarial tests appropriate to its domain.
+- All development artifacts stay in GitHub. GitHub Actions hosted runners perform checks and approved cloud execution; no laptop checkout, local environment, local Docker or self-hosted runner is part of this workflow.
 - Tool arguments are JSON-schema validated; every tool permission is checked by request-scoped policy; step, tool-call and wall-clock budgets remain enforced.
 - Source-reading agents remain read-only. No arbitrary shell, source writes, patch apply, test execution, internet fetch or dynamic agent spawning is enabled by this plan.
 - Model endpoints and credentials are configured as GitHub repository Variables/Secrets. Never store provider credentials in Git, workflow inputs, agent manifests, logs or artifacts.
@@ -67,7 +69,7 @@
 - [ ] Implement bounded local HTML extraction using the Python standard library; it must not make network requests.
 - [ ] Convert the six original entrypoints to shared `ToolAgent` definitions and specialist system instructions.
 - [ ] Verify each agent performs at least one real registered tool call in mocked-provider end-to-end tests.
-- [ ] Run all 13 agent-definition tests, catalogue validation and regression tests.
+- [ ] Run the manifest-discovered AgentDefinition contract tests, dynamic catalogue discovery tests and the complete regression suite.
 
 ### Task 3: Run registered agents through GitHub-hosted Actions
 
@@ -109,8 +111,8 @@
 
 ## Completion Gates
 
-- All catalog entries resolve to executable model-driven AgentDefinitions or explicitly documented non-agent utilities are removed from the agent catalog.
-- Each active agent has a unique domain tool capability, a minimum evidence gate and passing end-to-end mock-provider tests.
+- All discovered catalogue entries resolve to executable model-driven AgentDefinitions or explicitly documented non-agent workflow definitions; unimplemented entries are rejected.
+- Every active Agent has a meaningful multi-tool domain capability, a minimum evidence gate, task-complexity evaluations and passing end-to-end mock-provider tests.
 - A GitHub-hosted Actions run can call a configured HTTPS-compatible endpoint without a local laptop gateway.
 - No provider credentials reach untrusted pull-request workflows or repository contents.
-- CI, formatting, catalogue validation, tests and dependency audit pass on the same final commit.
+- CI, formatting, dynamically discovered catalogue validation, tests and dependency audit pass on the same final commit.
