@@ -261,7 +261,7 @@ Read the [Security Model](docs/security-model.md) before connecting credentials 
 | Phase | Objective | Status |
 |---|---|---|
 | **0 · Foundation** | Python core, six bounded starter agents, static directory, CI | <strong>Completed</strong> |
-| **1 · Gateway + Specialist Runtime** | Encrypted BYOK Gateway, model tool-call runtime, six advanced specialists and fixed engineering workflow | <strong>Draft PR #1; validation and security review pending</strong> |
+| **1 · Gateway + Specialist Runtime** | Encrypted BYOK Gateway, model tool-call runtime, domain-specialist Agents and fixed engineering workflow | <strong>Draft PR #1; validation and security review pending</strong> |
 | **2 · Native AI + MCP** | Native provider adapters, MCP registration/discovery and permission-gated tool calls | Planned |
 | **3 · Advanced Agent Runtime** | Multi-agent delegation, persistent memory, browser integration and reviewed patch/execute sandbox | Planned |
 | **4 · Production Gate** | Threat-model review, penetration testing, rate limits, audit, egress and operational controls | Not started |
