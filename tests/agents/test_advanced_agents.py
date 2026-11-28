@@ -26,7 +26,8 @@ ADVANCED = {
         "arguments": {"max_files": 20},
         "second_path": "python.inspect_file",
         "second_arguments": {"path": "module.py"},
-        "fixture": "source",    },
+        "fixture": "source",
+    },
     "08-code-reviewer": {
         "id": "code-reviewer",
         "tools": {
@@ -39,7 +40,8 @@ ADVANCED = {
         "arguments": {"max_chars": 2000},
         "second_path": "workspace.read_file",
         "second_arguments": {"path": "app.py"},
-        "fixture": "git",    },
+        "fixture": "git",
+    },
     "09-test-engineer": {
         "id": "test-engineer",
         "tools": {
@@ -69,7 +71,8 @@ ADVANCED = {
             "before_path": "metrics_before.csv",
             "after_path": "metrics_after.csv",
         },
-        "fixture": "csv",    },
+        "fixture": "csv",
+    },
     "11-api-architect": {
         "id": "api-architect",
         "tools": {
@@ -85,7 +88,8 @@ ADVANCED = {
             "before_path": "openapi_before.json",
             "after_path": "openapi_after.json",
         },
-        "fixture": "openapi",    },
+        "fixture": "openapi",
+    },
     "12-research-analyst": {
         "id": "research-analyst",
         "tools": {"workspace.list_files", "workspace.read_file", "research.search_local_docs"},
@@ -93,7 +97,8 @@ ADVANCED = {
         "arguments": {"max_files": 20},
         "second_path": "research.search_local_docs",
         "second_arguments": {"query": "encrypted credentials"},
-        "fixture": "docs",    },
+        "fixture": "docs",
+    },
 }
 
 
@@ -170,9 +175,7 @@ def prepare_fixture(kind: str, root: Path) -> None:
         (root / "metrics_before.csv").write_text(
             "month,revenue\nJan,10\nFeb,20\n", encoding="utf-8"
         )
-        (root / "metrics_after.csv").write_text(
-            "month,revenue\nJan,12\nFeb,25\n", encoding="utf-8"
-        )
+        (root / "metrics_after.csv").write_text("month,revenue\nJan,12\nFeb,25\n", encoding="utf-8")
     elif kind == "openapi":
         data = {
             "openapi": "3.1.0",
