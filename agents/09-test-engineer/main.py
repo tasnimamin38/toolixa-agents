@@ -32,7 +32,8 @@ def build_agent() -> AgentDefinition:
             InspectPythonTool(),
             MapPythonTestCoverageTool(),
         ),
-        min_tool_calls=1,
+        min_tool_calls=2,
+        min_distinct_tools=2,
     )
 
 
