@@ -241,11 +241,7 @@ class EngineeringWorkflow:
             # Every stage needs its declared distinct-tool evidence budget and
             # a subsequent model turn to interpret the resulting evidence.
             required_tool_calls = stage.definition.min_tool_calls
-            if (
-                remaining_steps < 2
-                or remaining_tools < required_tool_calls
-                or remaining_wall <= 0
-            ):
+            if remaining_steps < 2 or remaining_tools < required_tool_calls or remaining_wall <= 0:
                 return self._failure(
                     request,
                     "budget_exceeded",
