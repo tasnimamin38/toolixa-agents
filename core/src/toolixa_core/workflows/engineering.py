@@ -238,10 +238,15 @@ class EngineeringWorkflow:
             remaining_steps = request.budget.max_steps - usage["steps"]
             remaining_tools = request.budget.max_tool_calls - usage["tool_calls"]
 
-            # Every stage needs its declared distinct-tool evidence budget and
-            # a subsequent model turn to interpret the resulting evidence.
+            # Every distinct tool may require its own model turn, followed by
+            # one final model turn to interpret the complete evidence set.
             required_tool_calls = stage.definition.min_tool_calls
-            if remaining_steps < 2 or remaining_tools < required_tool_calls or remaining_wall <= 0:
+            required_steps = required_tool_calls + 1
+            if (
+                remaining_steps < required_steps
+                or remaining_tools < required_tool_calls
+                or remaining_wall <= 0
+            ):
                 return self._failure(
                     request,
                     "budget_exceeded",
