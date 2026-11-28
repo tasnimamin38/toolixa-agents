@@ -218,7 +218,7 @@ def test_engineering_workflow_uses_fixed_registered_stages_and_read_only_grants(
     assert grants == frozenset({"workspace.read"})
 
 
-def test_engineering_workflow_requires_nine_steps_and_six_tool_calls(tmp_path: Path):
+def test_engineering_workflow_requires_nine_model_steps_and_six_tool_calls(tmp_path: Path):
     runner = load_runner()
     client = FakeClient("noop", {})
     with pytest.raises(ValueError, match="at least nine"):
