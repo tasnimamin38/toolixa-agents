@@ -274,7 +274,7 @@ def test_workflow_stops_on_first_failed_stage_and_preserves_completed_summaries(
     assert result.output["stages"][0]["status"] == "succeeded"
     assert result.output["stages"][1]["status"] == "failed"
     assert result.usage["stages_completed"] == 1
-    assert client.stage_call_counts == {"software-engineer": 2, "code-reviewer": 1}
+    assert client.stage_call_counts == {"software-engineer": 3, "code-reviewer": 1}
 
 
 def test_workflow_rejects_a_successful_stage_without_real_tool_evidence(tmp_path: Path):
@@ -354,7 +354,7 @@ def test_workflow_bounds_task_and_handoff_text(tmp_path: Path):
     result = workflow.run(request)
 
     assert result.status is AgentStatus.SUCCEEDED
-    reviewer_prompt = client.calls[2]["messages"][1]["content"]
+    reviewer_prompt = client.calls[3]["messages"][1]["content"]
     assert "[prior-stage output truncated]" in reviewer_prompt
     assert len(reviewer_prompt) < 2000
     assert result.output["stages"][0]["answer"].endswith("[prior-stage output truncated]")
