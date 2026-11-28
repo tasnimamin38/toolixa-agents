@@ -105,20 +105,32 @@ class StarterFakeClient:
 
     def complete(self, **kwargs):
         self.calls += 1
-        if self.calls == 1:
-            calls = [
-                {
-                    "id": f"starter-evidence-{index}",
-                    "type": "function",
-                    "function": {"name": name, "arguments": json.dumps(arguments)},
-                }
-                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
-            ]
-            message = {"role": "assistant", "content": None, "tool_calls": calls}
-            return {"choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}]}
-        self.evidence = [
-            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
+        evidence_messages = [
+            item for item in kwargs["messages"] if item.get("role") == "tool"
         ]
+        if self.calls in (1, 2):
+            if self.calls == 2:
+                self.intermediate_evidence = [
+                    item["content"] for item in evidence_messages
+                ]
+                if len(self.intermediate_evidence) != 1:
+                    raise AssertionError("second tool call must receive the first tool result")
+            name, arguments = self.tool_calls[self.calls - 1]
+            message = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"starter-evidence-{self.calls}",
+                        "type": "function",
+                        "function": {"name": name, "arguments": json.dumps(arguments)},
+                    }
+                ],
+            }
+            return {"choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}]}
+        self.evidence = [item["content"] for item in evidence_messages]
+        if len(self.evidence) != 2:
+            raise AssertionError("final answer must receive both distinct tool results")
         return {
             "choices": [
                 {
