@@ -26,35 +26,43 @@ def load_runner():
 class FakeClient:
     model = "test/github-runner-model"
 
-    def __init__(self, tool_name: str, arguments: dict[str, Any]):
-        self.tool_name = tool_name
-        self.arguments = arguments
+    def __init__(
+        self,
+        tool_name: str,
+        arguments: dict[str, Any],
+        second_tool_name: str = "orchestration.analyze_delivery_plan",
+        second_arguments: dict[str, Any] | None = None,
+    ):
+        self.tool_calls = (
+            (tool_name, arguments),
+            (
+                second_tool_name,
+                second_arguments
+                or {"tasks": [{"id": "design", "duration_hours": 2}, {"id": "build", "depends_on": ["design"], "duration_hours": 3}]},
+            ),
+        )
         self.calls = 0
-        self.evidence = ""
+        self.evidence: list[str] = []
 
     def complete(self, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            message = {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": "github-runner-tool-1",
-                        "type": "function",
-                        "function": {
-                            "name": self.tool_name,
-                            "arguments": json.dumps(self.arguments),
-                        },
-                    }
-                ],
-            }
+            calls = [
+                {
+                    "id": f"github-runner-tool-{index}",
+                    "type": "function",
+                    "function": {"name": name, "arguments": json.dumps(arguments)},
+                }
+                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
+            ]
+            message = {"role": "assistant", "content": None, "tool_calls": calls}
             return {
                 "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}],
                 "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
             }
-        tool_message = next(item for item in kwargs["messages"] if item.get("role") == "tool")
-        self.evidence = tool_message["content"]
+        self.evidence = [
+            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
+        ]
         return {
             "choices": [
                 {
@@ -109,7 +117,8 @@ def test_all_catalog_agents_build_expert_definitions_with_domain_tools():
         definitions = runner._collect_definitions(agent_id, runtime)
         assert definitions, agent_id
         assert all(definition.tools for definition in definitions), agent_id
-        assert all(definition.min_tool_calls >= 1 for definition in definitions), agent_id
+        assert all(definition.min_tool_calls >= 2 for definition in definitions), agent_id
+        assert all(definition.min_distinct_tools >= 2 for definition in definitions), agent_id
         assert grants.issubset(runner.ALLOWED_PERMISSIONS), agent_id
 
 
@@ -132,9 +141,11 @@ def test_runner_executes_registered_tool_and_derives_only_required_grants(tmp_pa
         client=client,
     )
     assert result.status is AgentStatus.SUCCEEDED
-    assert result.usage["tool_calls"] == 1
+    assert result.usage["tool_calls"] == 2
+    assert result.output["distinct_tools_executed"] == 2
     assert client.calls == 2
-    assert json.loads(client.evidence)["execution_order"] == ["design", "build", "verify"]
+    assert json.loads(client.evidence[0])["execution_order"] == ["design", "build", "verify"]
+    assert json.loads(client.evidence[1])["critical_path"]
     assert result.output["answer"] == "Completed from registered tool evidence."
 
 
@@ -191,3 +202,25 @@ def test_engineering_workflow_uses_fixed_registered_stages_and_read_only_grants(
         "test-engineer",
     ]
     assert grants == frozenset({"workspace.read"})
+
+
+def test_engineering_workflow_requires_six_step_and_tool_call_budget(tmp_path: Path):
+    runner = load_runner()
+    client = FakeClient("noop", {})
+    with pytest.raises(ValueError, match="at least six"):
+        runner.run_registered_agent(
+            "engineering-workflow",
+            "Review the service.",
+            ROOT,
+            client=client,
+            max_steps=5,
+        )
+    with pytest.raises(ValueError, match="at least six"):
+        runner.run_registered_agent(
+            "engineering-workflow",
+            "Review the service.",
+            ROOT,
+            client=client,
+            max_tool_calls=5,
+        )
+    assert client.calls == 0
