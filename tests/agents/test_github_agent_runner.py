@@ -156,8 +156,9 @@ def test_runner_executes_registered_tool_and_derives_only_required_grants(tmp_pa
     )
     assert result.status is AgentStatus.SUCCEEDED
     assert result.usage["tool_calls"] == 2
+    assert result.usage["steps"] == 3
     assert result.output["distinct_tools_executed"] == 2
-    assert client.calls == 2
+    assert client.calls == 3
     assert json.loads(client.evidence[0])["execution_order"] == ["design", "build", "verify"]
     assert json.loads(client.evidence[1])["critical_path"]
     assert result.output["answer"] == "Completed from registered tool evidence."
