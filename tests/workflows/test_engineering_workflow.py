@@ -291,9 +291,9 @@ def test_workflow_enforces_one_shared_tool_call_budget_across_stages(tmp_path: P
 
     assert result.status is AgentStatus.FAILED
     assert result.diagnostics[-1]["kind"] == "budget_exceeded"
-    assert result.usage["tool_calls"] == 1
+    assert result.usage["tool_calls"] == 0
     assert result.usage["stages_completed"] == 0
-    assert client.stage_call_counts == {"software-engineer": 1}
+    assert client.stage_call_counts == {}
     assert "code-reviewer" not in client.stage_call_counts
 
 
