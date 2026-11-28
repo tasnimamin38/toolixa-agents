@@ -73,7 +73,8 @@ def test_all_six_original_agents_are_model_driven_expert_definitions():
         definition = load_agent(folder).build_agent()
         assert definition.id == expected["id"]
         assert {tool.spec.name for tool in definition.tools} == expected["tools"]
-        assert definition.min_tool_calls >= 1
+        assert definition.min_tool_calls >= 2
+        assert definition.min_distinct_tools >= 2
         assert definition.system_prompt.strip()
         assert len(definition.tools) >= 1
 
@@ -88,32 +89,36 @@ def test_each_original_agent_has_domain_specific_tools_not_only_generic_prompts(
 class StarterFakeClient:
     model = "test/expert-starter"
 
-    def __init__(self, tool_name: str, arguments: dict[str, Any]):
-        self.tool_name = tool_name
-        self.arguments = arguments
+    def __init__(
+        self,
+        tool_name: str,
+        arguments: dict[str, Any],
+        second_tool_name: str,
+        second_arguments: dict[str, Any],
+    ):
+        self.tool_calls = (
+            (tool_name, arguments),
+            (second_tool_name, second_arguments),
+        )
         self.calls = 0
-        self.evidence = ""
+        self.evidence: list[str] = []
 
     def complete(self, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            message = {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": "starter-evidence-1",
-                        "type": "function",
-                        "function": {
-                            "name": self.tool_name,
-                            "arguments": json.dumps(self.arguments),
-                        },
-                    }
-                ],
-            }
+            calls = [
+                {
+                    "id": f"starter-evidence-{index}",
+                    "type": "function",
+                    "function": {"name": name, "arguments": json.dumps(arguments)},
+                }
+                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
+            ]
+            message = {"role": "assistant", "content": None, "tool_calls": calls}
             return {"choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}]}
-        result = next(item for item in kwargs["messages"] if item.get("role") == "tool")
-        self.evidence = result["content"]
+        self.evidence = [
+            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
+        ]
         return {
             "choices": [
                 {
@@ -157,19 +162,27 @@ def prepare_agent_workspace(folder: str, root: Path) -> None:
 
 def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Path):
     scenarios = {
-        "01-dev-copilot": ("workspace.list_files", {"max_files": 20}, True),
-        "02-aegis-security": ("security.audit_source", {"max_files": 20}, True),
+        "01-dev-copilot": (
+            "workspace.list_files", {"max_files": 20},
+            "python.inspect_file", {"path": "module.py"}, True,
+        ),
+        "02-aegis-security": (
+            "security.audit_source", {"max_files": 20},
+            "security.inspect_python_ast", {"path": "config.py"}, True,
+        ),
         "03-task-orchestrator": (
             "orchestration.validate_task_graph",
             {"tasks": [{"id": "design"}, {"id": "build", "depends_on": ["design"]}]},
+            "orchestration.analyze_delivery_plan",
+            {"tasks": [{"id": "design", "duration_hours": 2}, {"id": "build", "depends_on": ["design"], "duration_hours": 3}]},
             False,
         ),
         "04-rag-chatbot": (
-            "research.search_local_docs",
-            {"query": "refund", "max_results": 5},
-            True,
+            "workspace.list_files", {"max_files": 20},
+            "research.search_local_docs", {"query": "refund", "max_results": 5}, True,
         ),
         "05-content-maestro": (
+            "workspace.list_files", {"max_files": 20},
             "content.validate_editorial_brief",
             {
                 "title": "Refund rights",
@@ -185,14 +198,23 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
             },
             True,
         ),
-        "06-web-scraper": ("html.extract_file", {"path": "page.html", "max_links": 10}, True),
+        "06-web-scraper": (
+            "html.extract_file", {"path": "page.html", "max_links": 10},
+            "html.crawl_local_site", {"start_path": "page.html"}, True,
+        ),
     }
-    for folder, (tool_name, arguments, needs_workspace) in scenarios.items():
+    for folder, (
+        tool_name,
+        arguments,
+        second_tool_name,
+        second_arguments,
+        needs_workspace,
+    ) in scenarios.items():
         workspace = tmp_path / folder if needs_workspace else None
         if workspace is not None:
             prepare_agent_workspace(folder, workspace)
         definition = load_agent(folder).build_agent()
-        client = StarterFakeClient(tool_name, arguments)
+        client = StarterFakeClient(tool_name, arguments, second_tool_name, second_arguments)
         grants = set()
         if needs_workspace:
             grants.add("workspace.read")
@@ -209,9 +231,12 @@ def test_all_six_original_agents_call_their_domain_tool_end_to_end(tmp_path: Pat
             )
         )
         assert result.status is AgentStatus.SUCCEEDED, (folder, result.diagnostics)
-        assert result.usage["tool_calls"] == 1
+        assert result.usage["tool_calls"] == 2
+        assert result.output["distinct_tools_executed"] == 2
+        assert len(result.output["tools_used"]) == 2
         assert client.calls == 2
-        assert client.evidence
+        assert len(client.evidence) == 2
+        assert all(client.evidence)
         assert result.output["answer"] == "Completed analysis from registered domain evidence."
         if folder == "02-aegis-security":
             assert "NEVER_RETURN_THIS_VALUE" not in client.evidence
