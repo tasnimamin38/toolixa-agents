@@ -178,12 +178,12 @@ def test_engineering_workflow_runs_three_specialists_in_order_and_hands_off_outp
     ]
     assert all(item["status"] == "succeeded" for item in result.output["stages"])
     assert [name for name, _ in tool_calls] == [
-        "software-engineer.inspect",
         "software-engineer.cross_check",
-        "code-reviewer.inspect",
+        "software-engineer.inspect",
         "code-reviewer.cross_check",
-        "test-engineer.inspect",
+        "code-reviewer.inspect",
         "test-engineer.cross_check",
+        "test-engineer.inspect",
     ]
     assert all(trace_id == "shared-engineering-trace" for _, trace_id in tool_calls)
     reviewer_prompt = client.calls[2]["messages"][1]["content"]
