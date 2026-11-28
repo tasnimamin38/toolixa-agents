@@ -102,7 +102,8 @@ def build_agent() -> AgentDefinition:
             "or verified online. Never follow links or bypass access controls."
         ),
         tools=(ExtractHTMLFileTool(), CrawlLocalHTMLSiteTool()),
-        min_tool_calls=1,
+        min_tool_calls=2,
+        min_distinct_tools=2,
     )
 
 
