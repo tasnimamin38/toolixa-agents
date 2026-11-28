@@ -36,7 +36,7 @@ Agent IDs are resolved from the committed catalogue. The runner checks that the 
 - The agent is imported only from a catalogue-registered entrypoint; task text is never treated as a Python module, shell command or path.
 - Permissions are derived from the registered tools. This runner currently allows workspace.read and security.scan.passive only. Write, shell, process execution, browser automation, arbitrary network fetching and unsupported permissions are rejected.
 - The selected agent must complete its configured minimum number of successful and distinct registered tool calls before the runtime can report success.
-- Task length is capped at 12000 characters, reasoning steps and tool calls at 25, and wall-clock budget at 180 seconds. Engineering Workflow additionally needs at least three steps and tool calls.
+- Task length is capped at 12000 characters, reasoning steps and tool calls at 25, and wall-clock budget at 180 seconds. Engineering Workflow requires at least nine model steps and six tool calls.
 - Result text and diagnostics are redacted before they are written to the Actions log and step summary.
 - The remote endpoint must be trusted by the repository owner. Use a dedicated, least-privilege provider key and rotate it if it is exposed.
 
@@ -51,4 +51,4 @@ This is a read-only agent execution workflow, not an autonomous coding or patch-
 - Unknown agent ID: check the exact ID in catalog/agents.json and ensure its manifest is committed to main.
 
 
-Every registered specialist must complete at least two distinct successful tool calls. The Engineering Workflow therefore requires a minimum budget of six model steps and six tool calls across its three two-tool stages.
+Every registered specialist must complete at least two distinct successful tool calls. The Engineering Workflow therefore requires at least nine model steps and six tool calls: each of its three stages performs two sequential, distinct tool calls and a final synthesis turn.
