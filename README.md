@@ -44,7 +44,7 @@ Toolixa Agents is evolving into a **GitHub-first, cloud-executed expert-agent pl
 
 **Main-branch rule:** `main` is the only canonical integration branch. Pull Request #1 is based directly on `main`; all current changes are descendants of it. New work must remain connected to this mainline and be integrated through reviewed, passing pull requests. No incomplete or failing change is merged or deployed.
 
-The current feature branch upgrades the original agent implementations into a shared model-driven runtime, adds domain-specialist capabilities and a fixed engineering workflow, and provides a catalogue-bound GitHub Actions runner. Every model-driven Agent must satisfy its evidence gate before reporting success. The latest review found and corrected a Test Engineer reference-mapping defect; fresh full-head CI and independent security review remain release gates. A real remote-model run also requires a configured HTTPS BYOK endpoint.
+The current feature branch upgrades the original agent implementations into a shared model-driven runtime, adds domain-specialist capabilities and a fixed engineering workflow, and provides a catalogue-bound GitHub Actions runner. Every model-driven Agent must complete at least two distinct successful registered domain-tool calls before reporting success. The latest review found and corrected a Test Engineer reference-mapping defect; fresh full-head CI and independent security review remain release gates. A real remote-model run also requires a configured HTTPS BYOK endpoint.
 
 | Area | Current state |
 |---|---|
