@@ -24,8 +24,9 @@ ADVANCED = {
         },
         "path": "workspace.list_files",
         "arguments": {"max_files": 20},
-        "fixture": "source",
-    },
+        "second_path": "python.inspect_file",
+        "second_arguments": {"path": "module.py"},
+        "fixture": "source",    },
     "08-code-reviewer": {
         "id": "code-reviewer",
         "tools": {
@@ -36,8 +37,9 @@ ADVANCED = {
         },
         "path": "git.read_diff",
         "arguments": {"max_chars": 2000},
-        "fixture": "git",
-    },
+        "second_path": "workspace.read_file",
+        "second_arguments": {"path": "app.py"},
+        "fixture": "git",    },
     "09-test-engineer": {
         "id": "test-engineer",
         "tools": {
@@ -49,8 +51,9 @@ ADVANCED = {
         },
         "path": "python.inspect_file",
         "arguments": {"path": "module.py"},
-        "fixture": "source",
-    },
+        "second_path": "qa.map_python_test_coverage",
+        "second_arguments": {},
+        "fixture": "source",    },
     "10-data-analyst": {
         "id": "data-analyst",
         "tools": {
@@ -61,8 +64,12 @@ ADVANCED = {
         },
         "path": "data.profile_csv",
         "arguments": {"path": "metrics.csv"},
-        "fixture": "csv",
-    },
+        "second_path": "data.compare_csv_datasets",
+        "second_arguments": {
+            "before_path": "metrics_before.csv",
+            "after_path": "metrics_after.csv",
+        },
+        "fixture": "csv",    },
     "11-api-architect": {
         "id": "api-architect",
         "tools": {
@@ -73,15 +80,20 @@ ADVANCED = {
         },
         "path": "api.inspect_openapi_json",
         "arguments": {"path": "openapi.json"},
-        "fixture": "openapi",
-    },
+        "second_path": "api.compare_openapi_contracts",
+        "second_arguments": {
+            "before_path": "openapi_before.json",
+            "after_path": "openapi_after.json",
+        },
+        "fixture": "openapi",    },
     "12-research-analyst": {
         "id": "research-analyst",
         "tools": {"workspace.list_files", "workspace.read_file", "research.search_local_docs"},
-        "path": "research.search_local_docs",
-        "arguments": {"query": "encrypted credentials"},
-        "fixture": "docs",
-    },
+        "path": "workspace.list_files",
+        "arguments": {"max_files": 20},
+        "second_path": "research.search_local_docs",
+        "second_arguments": {"query": "encrypted credentials"},
+        "fixture": "docs",    },
 }
 
 
@@ -99,34 +111,38 @@ def load_agent(folder: str):
 class FakeClient:
     model = "test/local-model"
 
-    def __init__(self, tool_name: str, arguments: dict[str, Any]):
-        self.tool_name = tool_name
-        self.arguments = arguments
+    def __init__(
+        self,
+        tool_name: str,
+        arguments: dict[str, Any],
+        second_tool_name: str,
+        second_arguments: dict[str, Any],
+    ):
+        self.tool_calls = (
+            (tool_name, arguments),
+            (second_tool_name, second_arguments),
+        )
         self.calls = 0
 
     def complete(self, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            message = {
-                "role": "assistant",
-                "content": None,
-                "tool_calls": [
-                    {
-                        "id": "advanced-call-1",
-                        "type": "function",
-                        "function": {
-                            "name": self.tool_name,
-                            "arguments": json.dumps(self.arguments),
-                        },
-                    }
-                ],
-            }
+            calls = [
+                {
+                    "id": f"advanced-call-{index}",
+                    "type": "function",
+                    "function": {"name": name, "arguments": json.dumps(arguments)},
+                }
+                for index, (name, arguments) in enumerate(self.tool_calls, start=1)
+            ]
+            message = {"role": "assistant", "content": None, "tool_calls": calls}
             return {
                 "choices": [{"index": 0, "message": message, "finish_reason": "tool_calls"}],
                 "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
             }
-        tool_message = next(item for item in kwargs["messages"] if item.get("role") == "tool")
-        self.tool_content = tool_message["content"]
+        self.tool_content = [
+            item["content"] for item in kwargs["messages"] if item.get("role") == "tool"
+        ]
         return {
             "choices": [
                 {
@@ -151,6 +167,12 @@ def prepare_fixture(kind: str, root: Path) -> None:
         )
     elif kind == "csv":
         (root / "metrics.csv").write_text("month,revenue\nJan,10\nFeb,20\n", encoding="utf-8")
+        (root / "metrics_before.csv").write_text(
+            "month,revenue\nJan,10\nFeb,20\n", encoding="utf-8"
+        )
+        (root / "metrics_after.csv").write_text(
+            "month,revenue\nJan,12\nFeb,25\n", encoding="utf-8"
+        )
     elif kind == "openapi":
         data = {
             "openapi": "3.1.0",
@@ -162,6 +184,13 @@ def prepare_fixture(kind: str, root: Path) -> None:
             },
         }
         (root / "openapi.json").write_text(json.dumps(data), encoding="utf-8")
+        (root / "openapi_before.json").write_text(json.dumps(data), encoding="utf-8")
+        changed = json.loads(json.dumps(data))
+        changed["paths"]["/items"]["post"] = {
+            "operationId": "createItem",
+            "responses": {"201": {"description": "created"}},
+        }
+        (root / "openapi_after.json").write_text(json.dumps(changed), encoding="utf-8")
     elif kind == "docs":
         (root / "guide.md").write_text(
             "# Security\nCredentials are encrypted at rest.\nKeys rotate yearly.\n",
@@ -197,6 +226,8 @@ def test_all_six_advanced_agents_declare_real_distinct_tool_sets():
         assert agent.id == expected["id"]
         assert {tool.spec.name for tool in agent.tools} == expected["tools"]
         assert agent.system_prompt.strip()
+        assert agent.min_tool_calls >= 2
+        assert agent.min_distinct_tools >= 2
         assert all("workspace.read" in tool.spec.required_permissions for tool in agent.tools)
 
 
@@ -205,7 +236,12 @@ def test_all_six_advanced_agents_execute_a_real_tool_call_end_to_end(tmp_path: P
         workspace = tmp_path / folder
         prepare_fixture(expected["fixture"], workspace)
         definition = load_agent(folder).build_agent()
-        client = FakeClient(expected["path"], expected["arguments"])
+        client = FakeClient(
+            expected["path"],
+            expected["arguments"],
+            expected["second_path"],
+            expected["second_arguments"],
+        )
         agent = ToolAgent(client, definition)
         result = agent.run(
             AgentRequest(
@@ -218,9 +254,12 @@ def test_all_six_advanced_agents_execute_a_real_tool_call_end_to_end(tmp_path: P
 
         assert result.status is AgentStatus.SUCCEEDED, (folder, result.diagnostics)
         assert result.output["answer"] == "Analysis completed from tool evidence."
-        assert result.usage["tool_calls"] == 1
+        assert result.usage["tool_calls"] == 2
+        assert result.output["distinct_tools_executed"] == 2
+        assert len(result.output["tools_used"]) == 2
         assert client.calls == 2
-        assert client.tool_content
+        assert len(client.tool_content) == 2
+        assert all(client.tool_content)
 
 
 def test_each_advanced_agent_exposes_a_helpful_cli_without_provider_credentials():
