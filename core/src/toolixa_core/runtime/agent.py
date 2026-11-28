@@ -206,7 +206,9 @@ class ToolAgent:
                         return self._failure(
                             request,
                             "evidence_missing",
-                            "agent requires at least " + " and ".join(requirements) + " before reporting success",
+                            "agent requires at least "
+                            + " and ".join(requirements)
+                            + " before reporting success",
                             diagnostics=diagnostics,
                             usage=total_usage,
                             steps=tracker.steps,
