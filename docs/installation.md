@@ -72,7 +72,7 @@ Optional controls: --max-steps, --max-tool-calls, --max-wall-seconds. The CLI pr
 
 ## Run the fixed Engineering Workflow
 
-The thirteenth agent runs the existing Software Engineer, Code Reviewer and Test Engineer in order, with one shared execution budget:
+The Engineering Workflow Agent runs Software Engineer, Code Reviewer and Test Engineer in order, with one shared execution budget:
 
 ~~~powershell
 python agents/13-engineering-workflow/main.py "Review the payments service and propose the safest reliability improvement" --workspace C:\path\to\repo --grant workspace.read
@@ -82,7 +82,7 @@ The workflow requires a real read-only tool call at every stage. It passes prior
 
 ## Existing starter agents
 
-The six initial agents remain under agents/01-* through agents/06-*. Read each agent's README and install only its declared direct dependency. They do not automatically require the model gateway.
+The original starter-agent family remains under the agents/01-* directories. Read each manifest and README, and install only the dependencies declared by the selected Agent. They do not automatically require the model gateway.
 
 ## Verify the repository
 
