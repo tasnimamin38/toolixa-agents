@@ -7,6 +7,7 @@ import ast
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -68,6 +69,14 @@ def _now() -> str:
 def utc_now() -> str:
     """Public UTC timestamp helper for traces and reports."""
     return _now()
+
+
+def token_run_limit() -> int:
+    """Optional per-run token ceiling from TOOLIXA_MAX_RUN_TOKENS; 0 disables it."""
+    try:
+        return max(0, int(os.environ.get("TOOLIXA_MAX_RUN_TOKENS", "0") or 0))
+    except ValueError:
+        return 0
 
 
 def format_tokens(count: int) -> str:
@@ -133,6 +142,20 @@ class RunTelemetry:
     def total_tokens(self) -> int:
         return self.prompt_tokens + self.completion_tokens
 
+    def estimated_cost_usd(self) -> float:
+        """Cost estimate from configurable per-million prices (gpt-4o-mini defaults)."""
+        default_input = 0.15
+        default_output = 0.60
+        try:
+            input_price = float(os.environ.get("TOOLIXA_PRICE_INPUT_PER_M", default_input))
+        except ValueError:
+            input_price = default_input
+        try:
+            output_price = float(os.environ.get("TOOLIXA_PRICE_OUTPUT_PER_M", default_output))
+        except ValueError:
+            output_price = default_output
+        return self.prompt_tokens / 1_000_000 * input_price + self.completion_tokens / 1_000_000 * output_price
+
     def observe_llm(self, usage: dict[str, int]) -> None:
         self.llm_calls += 1
         self.prompt_tokens += int(usage.get("prompt_tokens", 0))
@@ -153,6 +176,7 @@ class RunTelemetry:
             "total_tokens": self.total_tokens,
             "total_tokens_human": format_tokens(self.total_tokens),
             "tokens_per_second": tps,
+            "estimated_cost_usd": round(self.estimated_cost_usd(), 6),
         }
 
     def persist(self, request_id: str, status: str) -> dict[str, Any]:
@@ -425,6 +449,20 @@ class SkillCreator:
             raise ValueError(f"skill not installed: {name}")
         return list(meta.get("history", []))
 
+    def export(self, name: str) -> dict[str, Any]:
+        meta = self._read_meta(name)
+        path = self._skill_path(name)
+        if not path.is_file() or not meta:
+            raise ValueError(f"skill not installed: {name}")
+        return {"skill": meta, "code": path.read_text(encoding="utf-8")}
+
+    def import_bundle(self, bundle: dict[str, Any]) -> dict[str, Any]:
+        meta = bundle.get("skill") if isinstance(bundle, dict) else None
+        code = bundle.get("code") if isinstance(bundle, dict) else None
+        if not isinstance(meta, dict) or not isinstance(code, str):
+            raise ValueError("bundle must contain 'skill' metadata and 'code'")
+        return self.create(str(meta.get("name", "")), str(meta.get("description", "")), code)
+
     def _meta_path(self, name: str) -> Path:
         if not SKILL_NAME_RE.match(name):
             raise ValueError("skill name must be snake_case, 3-40 chars")
@@ -590,6 +628,17 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
         versions = agent.skills.history(str(args.get("name", "")))
         return json.dumps({"versions": versions}, ensure_ascii=False, indent=2)
 
+    def skill_export(args: dict[str, Any]) -> str:
+        bundle = agent.skills.export(str(args.get("name", "")))
+        return json.dumps(bundle, ensure_ascii=False, indent=2)
+
+    def skill_import(args: dict[str, Any]) -> str:
+        bundle = args.get("bundle")
+        if isinstance(bundle, str):
+            bundle = json.loads(str(bundle))
+        result = agent.skills.import_bundle(bundle if isinstance(bundle, dict) else {})
+        return json.dumps(result, ensure_ascii=False, indent=2)
+
     def lesson_save(args: dict[str, Any]) -> str:
         tags = args.get("tags") or []
         if isinstance(tags, str):
@@ -677,6 +726,18 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
             "Show the version history of an installed skill.",
             {"name": "skill name"},
             guarded(skill_history),
+        ),
+        ToolSpec(
+            "skill_export",
+            "Export an installed skill as a portable bundle (metadata plus code).",
+            {"name": "skill name"},
+            guarded(skill_export),
+        ),
+        ToolSpec(
+            "skill_import",
+            "Install a skill bundle exported by any agent or workspace.",
+            {"bundle": "bundle object or JSON string with 'skill' and 'code'"},
+            guarded(skill_import),
         ),
         ToolSpec(
             "lesson_save",

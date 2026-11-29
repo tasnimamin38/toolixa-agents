@@ -15,9 +15,11 @@ from toolixa_core.autonomous.evolution import (
     WebCache,
     WebLearner,
     format_tokens,
+    token_run_limit,
     validate_skill_code,
 )
 from toolixa_core.autonomous.llm import backoff_seconds
+from toolixa_core.autonomous.memory import SessionMemory
 
 
 def make_agent(agent_id: str, tmp_path: Path) -> AutonomousAgent:
@@ -219,6 +221,8 @@ def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
         "skill_create",
         "skill_update",
         "skill_history",
+        "skill_export",
+        "skill_import",
         "skill_list",
         "skill_run",
         "lesson_save",
@@ -232,3 +236,35 @@ def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
     }
     names = {tool.name for tool in [agent.registry.get(name) for name in expected] if tool is not None}
     assert expected <= names
+
+
+def test_memory_recall_ranks_by_keyword_overlap(tmp_path: Path) -> None:
+    memory = SessionMemory("mem-tester", tmp_path)
+    memory.append("user", "prepare the quarterly pricing summary with margins")
+    memory.append("assistant", "a poem about the sea and the wind")
+    hits = memory.recall("quarterly pricing summary", limit=2)
+    assert hits and "quarterly pricing summary" in hits[0]
+    assert all("sea" not in hit for hit in hits)
+
+
+def test_token_run_limit_guard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TOOLIXA_MAX_RUN_TOKENS", "1")
+    agent = make_agent("evolver-budget", tmp_path)
+    result = agent.run("Check the token budget guard")
+    assert result["status"] == "succeeded"
+    assert "token_budget_warning" not in result  # fallback runs use no tokens
+    monkeypatch.setenv("TOOLIXA_MAX_RUN_TOKENS", "not-a-number")
+    assert token_run_limit() == 0
+
+
+def test_skill_export_import_roundtrip(tmp_path: Path) -> None:
+    creator_a = SkillCreator("exporter", tmp_path / "ws-a")
+    creator_a.create("doubler", "Doubles integers", "def double(x):\n    return x * 2\n")
+    bundle = creator_a.export("doubler")
+    creator_b = SkillCreator("importer", tmp_path / "ws-b")
+    result = creator_b.import_bundle(bundle)
+    assert result["installed"] == "doubler"
+    module = creator_b.load("doubler")
+    assert module.double(3) == 6
+    with pytest.raises(ValueError):
+        creator_b.import_bundle({"code": "x = 1\n"})

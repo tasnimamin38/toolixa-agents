@@ -18,6 +18,7 @@ from toolixa_core.autonomous.evolution import (
     WebLearner,
     evolution_tools,
     persist_trace,
+    token_run_limit,
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
@@ -369,7 +370,7 @@ class AutonomousAgent:
 
         if self.memory is not None:
             self.memory.append("assistant", answer[:8000])
-        return {
+        result = {
             "status": "succeeded",
             "mode": "autonomous",
             "agent_id": self.agent_id,
@@ -389,6 +390,12 @@ class AutonomousAgent:
             "evolution": evolution,
             "elapsed_seconds": round(time.monotonic() - started, 3),
         }
+        limit = token_run_limit()
+        if limit and telemetry.total_tokens > limit:
+            result["token_budget_warning"] = (
+                f"run used {telemetry.total_tokens} tokens, over the TOOLIXA_MAX_RUN_TOKENS limit of {limit}"
+            )
+        return result
 
     def _learn_from_run(
         self,

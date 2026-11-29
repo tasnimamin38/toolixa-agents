@@ -44,12 +44,12 @@ class SessionMemory:
         keywords = [word.lower() for word in query.split() if len(word) > 3][:8]
         if not keywords:
             return []
-        hits: list[str] = []
-        for entry in reversed(self.history(limit=400)):
+        scored: list[tuple[int, int, str]] = []
+        for index, entry in enumerate(self.history(limit=400)):
             text = entry.get("content", "")
             lowered = text.lower()
-            if any(word in lowered for word in keywords):
-                hits.append(text[:600])
-                if len(hits) >= limit:
-                    break
-        return hits
+            score = sum(1 for word in keywords if word in lowered)
+            if score:
+                scored.append((score, index, text[:600]))
+        scored.sort(key=lambda item: (-item[0], -item[1]))
+        return [text for _, _, text in scored[: max(1, limit)]]
