@@ -54,7 +54,7 @@ class LLMClient:
         self._config = config
 
     @classmethod
-    def from_env(cls, environ: dict[str, str] | None = None) -> "LLMClient":
+    def from_env(cls, environ: dict[str, str] | None = None) -> LLMClient:
         return cls(LLMConfig.from_env(environ))
 
     @property
