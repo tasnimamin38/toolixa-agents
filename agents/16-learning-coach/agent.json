@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "learning-coach",
+  "name": "Learning Coach",
+  "version": "0.2.0",
+  "category": "education",
+  "description": "Autonomous learning-coach agent: LLM reasoning loop, personalised study plans, first-principles explanations with examples and exercises, and current web resources.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "study_plan_design",
+    "first_principles_explanation",
+    "practice_exercises",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/16-learning-coach",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

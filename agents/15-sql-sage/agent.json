@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "sql-sage",
+  "name": "SQL Sage",
+  "version": "0.2.0",
+  "category": "database",
+  "description": "Autonomous database assistant: LLM reasoning loop, deep planning, schema/CSV inspection, SQL writing, explanation and safety review.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "sql_writing",
+    "sql_explanation",
+    "destructive_statement_guard",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/15-sql-sage",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

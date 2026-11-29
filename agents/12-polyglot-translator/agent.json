@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "polyglot-translator",
+  "name": "Polyglot Translator",
+  "version": "0.2.0",
+  "category": "localisation",
+  "description": "Autonomous translation and localisation agent: LLM reasoning loop, meaning-preserving translation, glossary memory and ambiguity flagging.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "meaning_preserving_translation",
+    "ambiguity_flagging",
+    "glossary_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/12-polyglot-translator",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

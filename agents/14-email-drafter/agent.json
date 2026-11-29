@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "email-drafter",
+  "name": "Mail Weaver",
+  "version": "0.2.0",
+  "category": "communication",
+  "description": "Autonomous professional-correspondence agent: LLM reasoning loop, tone-matched email drafting with subject options and clear calls to action.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "tone_matching",
+    "subject_line_options",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/14-email-drafter",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

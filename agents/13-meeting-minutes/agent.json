@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "meeting-minutes",
+  "name": "Minutes Master",
+  "version": "0.2.0",
+  "category": "productivity",
+  "description": "Autonomous meeting-notes agent: LLM reasoning loop, structured minutes with decisions, owners, deadlines and action items; can write Markdown files.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "meeting_summarisation",
+    "action_item_extraction",
+    "file_output",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/13-meeting-minutes",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
