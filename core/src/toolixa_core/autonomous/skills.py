@@ -6,7 +6,8 @@ import ast
 import json
 import re
 from pathlib import Path
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from toolixa_core.autonomous.tools import (
     PRIVATE_KEY,
@@ -96,7 +97,7 @@ def profile_csv(path: Path) -> dict[str, Any]:
 
     with path.open(newline="", encoding="utf-8", errors="replace") as handle:
         reader = csv_module.reader(handle)
-        rows = [row for _, row in zip(range(200), reader)]
+        rows = [row for _, row in zip(range(200), reader, strict=False)]
     if not rows:
         return {"columns": [], "rows": 0}
     header = rows[0]

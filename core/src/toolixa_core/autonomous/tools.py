@@ -329,7 +329,7 @@ def extract_links_tool() -> ToolSpec:
                 text = http_get(str(args["url"]), raw=True)
             except Exception as exc:  # noqa: BLE001 - reported to the model, not raised
                 return f"error: {exc}"
-        links = re.findall(r'href=["\']([^"'#]+)["\']', text)
+        links = re.findall(r"""href=["']([^"'#]+)["']""", text)
         return "\n".join(dict.fromkeys(links)) or "no links found"
 
     return ToolSpec(
