@@ -1,7 +1,7 @@
 # Toolixa Autonomous Edition (v0.2)
 
-Every agent in this repository now runs on the same autonomous runtime in
-`core/src/toolixa_core/autonomous/`.
+Thirty autonomous agents on one shared runtime (`core/src/toolixa_core/autonomous/`)
+and one shared skills layer (`core/src/toolixa_core/skills/`).
 
 ## Runtime capabilities
 
@@ -12,42 +12,54 @@ Every agent in this repository now runs on the same autonomous runtime in
 | Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
 | Tool use | sandboxed registry; agents may only call declared tools |
 | Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
-| Web search | DuckDuckGo HTML endpoint (best effort, graceful on blocking) |
-| Web fetch | http(s) GET with timeout, size caps and HTML cleaning |
-| Workspace I/O | sandboxed read/list; write only for agents with the permission |
+| Agent bus | hash-chained, tamper-evident shared ledger: one agent's knowledge is every agent's knowledge; each agent still works only its own lane |
+| Web search / fetch | best-effort search, http(s) GET with timeout, size caps, HTML cleaning |
+| Workspace I/O | sandboxed read/list; write only for agents holding the permission |
 | Security tools | passive secret/risk scanning with redacted findings |
 | Data tools | CSV profiling with numeric stats |
+| Content tools | deterministic virality_score, seo_score and psychology hook_analysis |
+| Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
+| Desktop automation | optional live pyautogui control; script mode always available |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | max steps, max tool calls and wall-clock bounds from `ExecutionBudget` |
+| Budget enforcement | max steps, max tool calls and wall-clock bounds |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
-## Configuration
+## Shared skills (every agent, injected by the runtime)
 
-Set these in the environment (see each agent's `.env.example`):
+- **Coding skill**: any-language code writing with offline lint verification.
+- **Psychology skill**: honest persuasion-trigger analysis for content.
+- **Marketing skill**: score before delivering; iterate the weakest component.
+- **Communication skill**: broadcast durable facts to the bus, read before starting; stay
+  in your own lane, delegate the rest.
+- **Automation skill**: prefer small reviewable scripts; never destructive by default.
+
+## Configuration
 
 ```bash
 TOOLIXA_LLM_API_KEY=...            # required for autonomous mode
 TOOLIXA_LLM_BASE_URL=https://api.openai.com/v1   # or any OpenAI-compatible endpoint
 TOOLIXA_LLM_MODEL=gpt-4o-mini
-TOOLIXA_WORKSPACE=.                # default workspace root
+TOOLIXA_WORKSPACE=.
 TOOLIXA_LOG_LEVEL=INFO
+TOOLIXA_FB_PAGE_ID=...             # optional: direct Facebook posting
+TOOLIXA_FB_ACCESS_TOKEN=...        # optional: direct Facebook posting
 ```
 
 ## Running an agent
 
 ```bash
 python -m pip install -e ./core
-python agents/09-research-scout/main.py \
-  --workspace ./my-project \
-  --goal "Research the state of local-first LLM tooling and brief me."
+python agents/27-social-media-manager/main.py \
+  --workspace ./my-site \
+  --goal "Plan and queue two weeks of Instagram posts for my e-book launch."
 ```
 
 Options: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`,
-`--workspace <dir>`. Output is a single JSON object: status, mode, answer, plan,
-self-critique, step-by-step trace, usage, timing.
+`--workspace <dir>`. Output: status, mode, answer, plan, self-critique, full step trace,
+token usage, timing.
 
-## The 20 agents
+## The 30 agents
 
 | # | Agent | Focus |
 |---|---|---|
@@ -71,16 +83,27 @@ self-critique, step-by-step trace, usage, timing.
 | 18 | API Integrator | spec-based request design and integration code |
 | 19 | Diagram Architect | Mermaid diagrams from code and docs |
 | 20 | Release Manager | changelogs, release notes, rollback plans |
+| 21 | Threat Intel | defensive threat research, MITRE-style mapping |
+| 22 | Vuln Triage | workspace weakness triage, severity-ranked |
+| 23 | Incident Responder | log triage, timelines, IR playbooks |
+| 24 | Compliance Auditor | OWASP/CIS gap reports |
+| 25 | Code Architect | design docs, refactoring plans, ADRs |
+| 26 | Polyglot Coder | any-language code writing with lint checks |
+| 27 | Social Media Manager | posts, calendars, posting/scheduling |
+| 28 | SEO Optimizer | keyword research and deterministic SEO scoring |
+| 29 | Script Studio | retention-engineered video scripts |
+| 30 | Desktop Automation | safe desktop control and automation scripts |
 
 ## Safety model
 
-- Deny by default: declared capabilities never auto-grant permissions; permissions are
-  declared per agent in `agent.json` and validated by `scripts/build_catalog.py`.
+- Deny by default: capabilities never auto-grant permissions; permissions are declared
+  per agent in `agent.json` and validated by `scripts/build_catalog.py`.
 - Workspace sandbox: file tools refuse paths that escape the workspace root.
 - Web tools: absolute http(s) URLs only, hard timeouts and size caps.
 - Secrets: scanners redact values; agent personas forbid printing secret values.
-- Writes: only `doc-scribe`, `test-smith`, `meeting-minutes`, `api-integrator`,
-  `diagram-architect` and `release-manager` hold `workspace.write`, and their personas
-  scope writes to their own deliverables.
-- Delegation: only `task-orchestrator` and `project-manager` hold `process.execute`,
-  and the delegate tool launches fixed sibling scripts only - never a shell.
+- Writes: only documentation/code/content agents hold `workspace.write`, each scoped to
+  its own deliverables by persona.
+- Delegation: only `task-orchestrator` and `project-manager` hold `process.execute`;
+  the delegate tool launches fixed sibling scripts only - never a shell.
+- Publishing: direct posting requires explicit credentials; without them everything is
+  queued locally where the user reviews it.

@@ -273,16 +273,16 @@ No license has been selected. Public visibility on GitHub does not grant permiss
 
 ## Autonomous Edition (v0.2)
 
-All 20 agents now run on a shared autonomous runtime in `core/src/toolixa_core/autonomous/`:
-LLM reasoning loop (think -> act -> observe -> answer), deep-thinking planner, a
-self-critique revision pass, sandboxed tool registry, web search and fetch, persistent
-session memory, execution budgets (steps, tool calls, wall clock), multi-agent delegation
-for orchestrator agents, full step traces, and a deterministic fallback when no API key is
-configured.
+Thirty autonomous agents run on a shared runtime in `core/src/toolixa_core/autonomous/`
+and a shared skills layer in `core/src/toolixa_core/skills/`: LLM reasoning loop,
+deep-thinking planner, self-critique revision pass, sandboxed tools, web search and
+fetch, persistent session memory, execution budgets, multi-agent delegation, and a
+hash-chained agent bus. Every agent carries coding, psychology, marketing, communication
+and automation skills, plus a deterministic fallback when no API key is configured.
 
 ```bash
 python -m pip install -e ./core
-python agents/09-research-scout/main.py --workspace . --goal "Brief me on <topic>."
+python agents/27-social-media-manager/main.py --workspace . --goal "Queue 2 weeks of posts."
 ```
 
 Configure with `TOOLIXA_LLM_API_KEY`, `TOOLIXA_LLM_BASE_URL` (any OpenAI-compatible

@@ -18,6 +18,7 @@
         "session_memory",
         "web_search",
         "web_fetch",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -47,8 +48,7 @@
         "passive_secret_pattern_scan",
         "python_risk_pattern_scan",
         "redacted_findings",
-        "session_memory",
-        "web_search",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -79,8 +79,7 @@
         "dependency_validation",
         "topological_ordering",
         "multi_agent_delegation",
-        "session_memory",
-        "web_search",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -109,8 +108,7 @@
         "local_text_ingestion",
         "keyword_retrieval",
         "source_line_citations",
-        "session_memory",
-        "web_search",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -140,7 +138,7 @@
         "editorial_outline",
         "fact_check_checklist",
         "web_research",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -169,7 +167,7 @@
         "metadata_extraction",
         "link_extraction",
         "structured_output",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -198,7 +196,7 @@
         "structured_code_review",
         "python_syntax_check",
         "secret_scan",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -226,7 +224,7 @@
         "deep_planning",
         "csv_profiling",
         "evidence_based_analysis",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -254,7 +252,7 @@
         "deep_planning",
         "multi_source_research",
         "source_citation",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -282,7 +280,7 @@
         "documentation_writing",
         "api_reference",
         "file_output",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -312,7 +310,7 @@
         "unit_test_design",
         "edge_case_coverage",
         "test_file_output",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -342,6 +340,7 @@
         "meaning_preserving_translation",
         "ambiguity_flagging",
         "glossary_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -369,7 +368,7 @@
         "meeting_summarisation",
         "action_item_extraction",
         "file_output",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -398,7 +397,7 @@
         "deep_planning",
         "tone_matching",
         "subject_line_options",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -426,7 +425,7 @@
         "sql_writing",
         "sql_explanation",
         "destructive_statement_guard",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -455,7 +454,7 @@
         "study_plan_design",
         "first_principles_explanation",
         "practice_exercises",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -483,7 +482,7 @@
         "milestone_planning",
         "risk_register",
         "multi_agent_delegation",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -513,6 +512,7 @@
         "request_design",
         "integration_code",
         "file_output",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -542,6 +542,7 @@
         "mermaid_diagrams",
         "codebase_mapping",
         "file_output",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -572,7 +573,7 @@
         "release_notes",
         "rollback_planning",
         "file_output",
-        "session_memory",
+        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -586,6 +587,307 @@
       "dependencies": [],
       "python": ">=3.11",
       "path": "agents/20-release-manager",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "threat-intel",
+      "name": "Threat Intel",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous defensive threat-intelligence agent: LLM reasoning loop, deep planning, multi-source web research on threats and CVEs, MITRE-style mapping, bus-shared intel briefs.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "threat_research",
+        "mitre_mapping",
+        "source_citation",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/21-threat-intel",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "vuln-triage",
+      "name": "Vuln Triage",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous vulnerability-triage agent: LLM reasoning loop, deep planning, dependency/config reading, passive secret/risk scanning and severity-ranked triage reports.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "dependency_review",
+        "passive_secret_scan",
+        "severity_triage",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "security.scan.passive",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/22-vuln-triage",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "incident-responder",
+      "name": "Incident Responder",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous defensive incident-response agent: LLM reasoning loop, deep planning, log triage, timeline reconstruction, IR playbooks and containment guidance.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "log_triage",
+        "timeline_reconstruction",
+        "ir_playbooks",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "security.scan.passive",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/23-incident-responder",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "compliance-auditor",
+      "name": "Compliance Auditor",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous compliance-audit agent: LLM reasoning loop, deep planning, OWASP/CIS-aligned checks over workspace configs and code, gap reports with remediation plans.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "owasp_mapping",
+        "cis_hardening_checks",
+        "gap_reporting",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "security.scan.passive",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/24-compliance-auditor",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "code-architect",
+      "name": "Code Architect",
+      "version": "0.2.0",
+      "category": "development",
+      "description": "Autonomous software-architecture agent: LLM reasoning loop, deep planning, codebase reading, design docs, refactoring plans and ADRs; writes Markdown design files.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "system_design",
+        "refactoring_plans",
+        "adr_writing",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/25-code-architect",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "polyglot-coder",
+      "name": "Polyglot Coder",
+      "version": "0.2.0",
+      "category": "development",
+      "description": "Autonomous polyglot coding agent: LLM reasoning loop, deep planning, writes code in any language to the workspace, offline lint verification, session memory.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "polyglot_code_generation",
+        "offline_lint_verification",
+        "file_output",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/26-polyglot-coder",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "social-media-manager",
+      "name": "Social Media Manager",
+      "version": "0.2.0",
+      "category": "content",
+      "description": "Autonomous social-media agent: LLM reasoning loop, platform-tailored posts, content calendars, virality/psychology scoring, direct Facebook posting and local scheduling queue.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "platform_tailored_posts",
+        "virality_scoring",
+        "psychology_triggers",
+        "content_calendar",
+        "direct_posting",
+        "scheduling_queue",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/27-social-media-manager",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "seo-optimizer",
+      "name": "SEO Optimizer",
+      "version": "0.2.0",
+      "category": "content",
+      "description": "Autonomous SEO agent: LLM reasoning loop, deep planning, keyword research via web, deterministic seo_score analysis, on-page recommendations and optimized drafts.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "keyword_research",
+        "seo_scoring",
+        "on_page_recommendations",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/28-seo-optimizer",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "script-studio",
+      "name": "Script Studio",
+      "version": "0.2.0",
+      "category": "content",
+      "description": "Autonomous video-script agent: LLM reasoning loop, deep planning, retention-structured scripts for YouTube/Reels/TikTok, psychology-trigger and virality scoring.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "retention_scripting",
+        "hook_engineering",
+        "psychology_triggers",
+        "virality_scoring",
+        "file_output",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/29-script-studio",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "desktop-automation",
+      "name": "Desktop Automation",
+      "version": "0.2.0",
+      "category": "automation",
+      "description": "Autonomous desktop-automation agent: LLM reasoning loop, deep planning, optional live pyautogui control, and reviewed automation scripts written to the workspace.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "desktop_control",
+        "screenshot_verification",
+        "automation_scripts",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/30-desktop-automation",
       "entrypoint": "main.py",
       "documentation": "README.md"
     }
