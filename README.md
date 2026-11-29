@@ -182,6 +182,21 @@ the sha256 of the previous record, so any tampering breaks the chain and
 `verify_chain()` detects it. Agents broadcast decisions, findings and completed
 work; any agent can read the full history. Knowledge is shared, authority is not.
 
+## Live field test
+
+`scripts/field_test.py` runs a representative set of four agents in full autonomous mode against a real OpenAI-compatible endpoint and prints per-agent telemetry (runtime, LLM calls, tokens). It is built for rate-limited trial keys: a connectivity probe plus four capped agent runs uses about 17 LLM calls by default, and `--max-llm-calls` enforces a hard global budget. The key is read from the environment only; it is never committed, logged or written to disk.
+
+Local run with OpenRouter:
+
+```bash
+export TOOLIXA_LLM_API_KEY="..."
+export TOOLIXA_LLM_BASE_URL=https://openrouter.ai/api/v1
+export TOOLIXA_LLM_MODEL=openai/gpt-4o-mini   # OpenRouter needs the provider/model form
+python scripts/field_test.py
+```
+
+CI run: the `Field test (live LLM)` workflow runs on demand (`workflow_dispatch`). It reads the key from the `TOOLIXA_LLM_API_KEY` repository secret, and the endpoint and model from the `TOOLIXA_LLM_BASE_URL` / `TOOLIXA_LLM_MODEL` repository variables (defaults: OpenRouter and `openai/gpt-4o-mini`). Never paste a real key into workflow files, agent code or chat: use secrets, and revoke trial keys after testing.
+
 ## Security model
 
 - Deny by default: permissions are declared per agent in `agent.json` and validated
