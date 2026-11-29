@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   quality:
@@ -32,17 +33,50 @@ jobs:
       - name: Install the Web Scraper's isolated dependency
         run: python -m pip install -r agents/06-web-scraper/requirements.txt
 
-      - name: Compile all Python sources
-        run: python -m compileall -q core/src agents scripts tests
+      - name: Quality gate
+        id: gate
+        continue-on-error: true
+        run: |
+          set -u
+          log=ci_diagnostics.log
+          : > "$log"
 
-      - name: Lint
-        run: ruff check core/src agents scripts tests
+          check() {
+            local name="$1"; shift
+            local out
+            if ! out=$("$@" 2>&1); then
+              {
+                echo "## FAIL: $name"
+                printf '%s\n' "$out"
+                echo ""
+              } >> "$log"
+            fi
+          }
 
-      - name: Check formatting
-        run: ruff format --check core/src agents scripts tests
+          check "compileall" python -m compileall -q core/src agents scripts tests
+          check "ruff check" ruff check --output-format=concise core/src agents scripts tests
+          check "ruff format --check" ruff format --check core/src agents scripts tests
+          check "catalog check" python scripts/build_catalog.py --check
+          check "pytest" python -m pytest -q
 
-      - name: Validate generated agent catalog
-        run: python scripts/build_catalog.py --check
+          if [ -s "$log" ]; then
+            echo "QUALITY GATE FAILED"
+            cat "$log"
+            exit 1
+          fi
+          echo "quality gate passed"
 
-      - name: Run tests
-        run: python -m pytest -q
+      - name: Publish diagnostics issue
+        if: always() && steps.gate.outcome == 'failure' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head -c 50000 ci_diagnostics.log > ci_trimmed.log
+          gh issue create \
+            --title "CI diagnostics: quality gate failure (run ${{ github.run_number }})" \
+            --body-file ci_trimmed.log
+
+      - name: Fail the job on quality-gate failure
+        if: always() && steps.gate.outcome == 'failure'
+        run: exit 1

@@ -130,3 +130,9 @@ def extract_links(html_text: str) -> list[str]:
 def page_text_and_links(url: str) -> dict[str, Any]:
     raw_html = http_get(url, raw=True)
     return {"text": strip_html(raw_html)[:4000], "links": extract_links(raw_html)[:40]}
+
+
+def fallback_result(note: str) -> dict[str, Any]:
+    """Standard shape for deterministic (no-LLM) answers."""
+
+    return {"status": "fallback", "answer": note}
