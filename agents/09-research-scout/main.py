@@ -21,14 +21,16 @@ Rules:
 
 
 def build(workspace: Path) -> AutonomousAgent:
+    memory = SessionMemory("research-scout", workspace)
     return AutonomousAgent(
         agent_id="research-scout",
         name="Research Scout",
         persona=PERSONA,
         tools=[*toolkit.builtin_tools(workspace), toolkit.memory_search_tool(memory)],
         workspace=workspace,
+        memory=memory,
         fallback=lambda goal, context: fallback_result(
-            "Deterministic fallback: web research requires an LLM (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
+            "Deterministic fallback: web research requires an LLM (set TOOLIXA_LLM_API_KEY)."
         ),
     )
 

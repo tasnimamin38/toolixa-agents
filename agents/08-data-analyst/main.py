@@ -21,6 +21,7 @@ Rules:
 
 
 def build(workspace: Path) -> AutonomousAgent:
+    memory = SessionMemory("data-analyst", workspace)
     return AutonomousAgent(
         agent_id="data-analyst",
         name="Data Analyst",
@@ -31,8 +32,10 @@ def build(workspace: Path) -> AutonomousAgent:
             toolkit.memory_search_tool(memory),
         ],
         workspace=workspace,
+        memory=memory,
         fallback=lambda goal, context: fallback_result(
-            "Deterministic fallback: point me at a CSV via --input-json context, or configure an LLM (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
+            "Deterministic fallback: profile a CSV by adding its path as the goal "
+            "(e.g. 'profile data/sales.csv'), or set TOOLIXA_LLM_API_KEY for full autonomous analysis."
         ),
     )
 
