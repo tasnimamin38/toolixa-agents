@@ -16,7 +16,8 @@ from toolixa_core.autonomous.evolution import (
     WebLearner,
     format_tokens,
 )
-from toolixa_core.autonomous.llm import LLMConfig, LLMError
+from toolixa_core.autonomous.llm import LLMClient, LLMConfig, LLMError, LLMResponse
+from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.autonomous.tools import http_get
 from toolixa_core.skills.comms import AgentBus
 
@@ -264,3 +265,121 @@ def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
     }
     names = {tool.name for tool in [agent.registry.get(name) for name in expected] if tool is not None}
     assert expected <= names
+
+
+
+def test_agent_stops_before_next_model_turn_when_token_budget_is_exhausted(tmp_path: Path) -> None:
+    class TokenLimitClient:
+        model = "test/token-limit"
+
+        def __init__(self) -> None:
+            self.calls: list[dict[str, object]] = []
+
+        def chat(self, messages, **kwargs):
+            self.calls.append(kwargs)
+            if len(self.calls) == 1:
+                content = json.dumps(
+                    {"thought": "inspect", "action": {"tool": "not_registered", "args": {}}}
+                )
+            else:
+                content = json.dumps({"thought": "done", "final": "completed"})
+            return LLMResponse(
+                content=content,
+                model=self.model,
+                usage={"prompt_tokens": 5, "completion_tokens": 0},
+                finish_reason="stop",
+            )
+
+    client = TokenLimitClient()
+    agent = AutonomousAgent(
+        agent_id="token-limited",
+        name="Token Limited",
+        persona="Respect the request budget.",
+        tools=[],
+        workspace=tmp_path,
+        budget=ExecutionBudget(
+            max_steps=3,
+            max_tool_calls=2,
+            max_wall_seconds=5,
+            max_total_tokens=5,
+        ),
+        llm=client,
+        use_memory=False,
+    )
+
+    result = agent.run("Do a bounded task", deep_think=False)
+
+    assert result["status"] == "incomplete"
+    assert len(client.calls) == 1
+    assert "token" in result["error"].lower()
+
+
+def test_agent_passes_remaining_wall_clock_to_provider(tmp_path: Path) -> None:
+    class TimeoutAwareClient:
+        model = "test/timeout-aware"
+
+        def __init__(self) -> None:
+            self.timeouts: list[float] = []
+
+        def chat(self, messages, **kwargs):
+            self.timeouts.append(float(kwargs["timeout_seconds"]))
+            return LLMResponse(
+                content=json.dumps({"thought": "done", "final": "completed"}),
+                model=self.model,
+                usage={"prompt_tokens": 2, "completion_tokens": 1},
+                finish_reason="stop",
+            )
+
+    client = TimeoutAwareClient()
+    agent = AutonomousAgent(
+        agent_id="timeout-aware",
+        name="Timeout Aware",
+        persona="Respect the deadline.",
+        tools=[],
+        workspace=tmp_path,
+        budget=ExecutionBudget(max_wall_seconds=3, max_total_tokens=100),
+        llm=client,
+        use_memory=False,
+    )
+
+    result = agent.run("Finish inside the deadline", deep_think=False)
+
+    assert result["status"] == "succeeded"
+    assert len(client.timeouts) == 1
+    assert 0 < client.timeouts[0] <= 3
+
+
+def test_llm_client_accepts_a_per_call_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    observed: list[float] = []
+    body = json.dumps(
+        {
+            "choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 1},
+        }
+    ).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        observed.append(timeout)
+        from io import BytesIO
+
+        return BytesIO(body)
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    client = LLMClient(
+        LLMConfig(
+            base_url="https://llm.example/v1",
+            api_key="test-key",
+            model="test/model",
+            timeout_seconds=30,
+        )
+    )
+
+    response = client.chat([{"role": "user", "content": "hi"}], timeout_seconds=2)
+
+    assert response.content == "ok"
+    assert observed == [2]
+
+
+def test_execution_budget_rejects_non_positive_token_limit() -> None:
+    with pytest.raises(ValueError, match="max_total_tokens"):
+        ExecutionBudget(max_total_tokens=0)
