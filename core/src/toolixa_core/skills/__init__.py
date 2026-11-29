@@ -20,7 +20,7 @@ __all__ = [
     "virality_score",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 _SHARED_PROMPT = """\
 # Shared skills (every Toolixa agent has these)
@@ -36,7 +36,10 @@ _SHARED_PROMPT = """\
   agent bus, and read the bus before starting work - other agents' knowledge is yours.
   Stay inside your own specialty; delegate or redirect anything outside it.
 - Automation skill: prefer small, reviewable scripts over one-shot GUI actions, and
-  never automate destructive actions without an explicit user request."""
+  never automate destructive actions without an explicit user request.
+- Evolution skill: your runtime distils a lesson after every task automatically. When you
+  notice repeated or specialised work, create a reusable skill with skill_create, run it
+  with skill_run, and teach the other agents what you learned through the bus."""
 
 
 def shared_skill_prompt() -> str:

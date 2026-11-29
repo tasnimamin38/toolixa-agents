@@ -11,11 +11,19 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from toolixa_core.autonomous.evolution import (
+    RunTelemetry,
+    SelfLearner,
+    SkillCreator,
+    WebLearner,
+    evolution_tools,
+)
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
 from toolixa_core.autonomous.tools import ToolRegistry, ToolSpec
 from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.skills import shared_skill_prompt
+from toolixa_core.skills.comms import AgentBus
 
 TOOL_PROTOCOL = """\
 You run in a think-act-observe loop. Each turn reply with exactly ONE JSON object:
@@ -33,6 +41,17 @@ Reply with one JSON object:
 {"needs_revision": true/false, "critique": "one short paragraph of concrete gaps or errors"}
 Judge only: factual contradictions, unanswered parts of the goal, unsupported claims,
 and missing verification the tools could have provided. Style feedback does not count."""
+
+EVOLUTION_PROMPT = """\
+# Self-evolution capabilities (built into every agent)
+- After every task you automatically distil a lesson into durable, hash-chained memory;
+  lesson_recall retrieves past experience and evolution_status shows your growth level.
+- skill_create / skill_list / skill_run: write, list and run your own new Python skills
+  when you notice repeated or specialised work.
+- web_learn / learn_from_web: fetch a page or search the open web and turn what you read
+  into durable lessons that survive across sessions.
+- bus_send / bus_inbox: publish what you learned to the other agents and read theirs.
+- telemetry_report: your runtime seconds and token usage for this run and lifetime."""
 
 
 @dataclass
@@ -101,6 +120,13 @@ class AutonomousAgent:
         else:
             self.memory = None
         os.environ["TOOLIXA_AGENT_ID"] = agent_id
+        self.telemetry: RunTelemetry | None = None
+        self.skills = SkillCreator(agent_id, self.workspace)
+        self.learner = SelfLearner(agent_id, self.workspace)
+        self.web_learner = WebLearner(self.learner)
+        for tool in evolution_tools(self):
+            if self.registry.get(tool.name) is None:
+                self.registry.add(tool)
 
     @property
     def llm(self) -> LLMClient:
@@ -113,6 +139,10 @@ class AutonomousAgent:
             return self.llm is not None
         except LLMError:
             return False
+
+    def _observe(self, response: Any) -> None:
+        if self.telemetry is not None:
+            self.telemetry.observe_llm(response.usage)
 
     def _system_prompt(self) -> str:
         tools = "\n".join("- " + signature for signature in self.registry.signatures())
@@ -145,6 +175,7 @@ class AutonomousAgent:
                 temperature=0.1,
                 max_tokens=600,
             )
+            self._observe(response)
         except LLMError:
             return None
         try:
@@ -173,6 +204,7 @@ class AutonomousAgent:
             temperature=0.0,
             max_tokens=500,
         )
+        self._observe(response)
         data = _parse_action(response.content)
         return {"needs_revision": bool(data.get("needs_revision")), "critique": str(data.get("critique", ""))}
 
@@ -185,6 +217,9 @@ class AutonomousAgent:
     ) -> dict[str, Any]:
         started = time.monotonic()
         request_id = str(uuid4())
+        telemetry = RunTelemetry(self.agent_id, self.workspace)
+        telemetry.run_id = request_id
+        self.telemetry = telemetry
         if not goal.strip():
             raise ValueError("goal must not be empty")
         if self.memory is not None:
@@ -197,6 +232,11 @@ class AutonomousAgent:
                 if self.memory is not None:
                     self.memory.append("assistant", str(result.get("answer", ""))[:8000])
                 result["elapsed_seconds"] = round(time.monotonic() - started, 3)
+                result["telemetry"] = telemetry.report()
+                result["evolution"] = self._learn_from_run(
+                    goal, str(result.get("answer", "")), None, [], telemetry, "deterministic-fallback"
+                )
+                telemetry.persist(request_id, "deterministic-fallback")
                 return result
             return {
                 "status": "failed",
@@ -206,7 +246,7 @@ class AutonomousAgent:
                 "elapsed_seconds": round(time.monotonic() - started, 3),
             }
 
-        usage_total = {"prompt_tokens": 0, "completion_tokens": 0}
+        used_tools: list[str] = []
         plan: list[str] | None = self.plan(goal, context) if deep_think else None
         goal_message = f"GOAL: {goal}"
         if context:
@@ -235,8 +275,7 @@ class AutonomousAgent:
         tool_calls = 0
         for step_number in range(1, self.budget.max_steps + 1):
             response = self.llm.chat(messages, response_json=True, temperature=0.2)
-            for key in ("prompt_tokens", "completion_tokens"):
-                usage_total[key] += int(response.usage.get(key, 0))
+            self._observe(response)
             messages.append({"role": "assistant", "content": response.content})
             data = _parse_action(response.content)
             if data.get("final"):
@@ -252,6 +291,7 @@ class AutonomousAgent:
                 )
             else:
                 tool_calls += 1
+                used_tools.append(tool_name)
                 try:
                     observation = tool.handler(dict(action.get("args") or {}))
                 except Exception as exc:  # noqa: BLE001 - becomes an observation, not a crash
@@ -273,8 +313,7 @@ class AutonomousAgent:
                 {"role": "user", "content": "Step budget reached. Reply now with the single JSON final object."}
             )
             response = self.llm.chat(messages, response_json=True, temperature=0.0)
-            for key in ("prompt_tokens", "completion_tokens"):
-                usage_total[key] += int(response.usage.get(key, 0))
+            self._observe(response)
             answer = str(_parse_action(response.content).get("final") or response.content)
 
         critique: dict[str, Any] | None = None
@@ -292,11 +331,15 @@ class AutonomousAgent:
                         }
                     )
                     response = self.llm.chat(messages, response_json=True, temperature=0.2)
-                    for key in ("prompt_tokens", "completion_tokens"):
-                        usage_total[key] += int(response.usage.get(key, 0))
+                    self._observe(response)
                     answer = str(_parse_action(response.content).get("final") or answer)
             except LLMError:
                 critique = None
+
+        telemetry.steps = len(steps)
+        telemetry.tool_calls = tool_calls
+        evolution = self._learn_from_run(goal, answer, plan, used_tools, telemetry, "succeeded")
+        telemetry.persist(request_id, "succeeded")
 
         if self.memory is not None:
             self.memory.append("assistant", answer[:8000])
@@ -311,9 +354,47 @@ class AutonomousAgent:
             "answer": answer,
             "self_critique": critique,
             "steps": [asdict(step) for step in steps],
-            "usage": usage_total,
+            "usage": {
+                "prompt_tokens": telemetry.prompt_tokens,
+                "completion_tokens": telemetry.completion_tokens,
+                "total_tokens": telemetry.total_tokens,
+            },
+            "telemetry": telemetry.report(),
+            "evolution": evolution,
             "elapsed_seconds": round(time.monotonic() - started, 3),
         }
+
+    def _learn_from_run(
+        self,
+        goal: str,
+        answer: str,
+        plan: list[str] | None,
+        used_tools: list[str],
+        telemetry: RunTelemetry,
+        status: str,
+    ) -> dict[str, Any]:
+        """Hermes-style post-task learning: distil the run into a durable, shared lesson."""
+        try:
+            lesson = self.learner.learn_from_task(
+                goal=goal,
+                answer=answer,
+                plan=plan or [],
+                tool_names=used_tools,
+                elapsed_seconds=float(telemetry.report().get("runtime_seconds", 0.0)),
+                status=status,
+            )
+            AgentBus(self.workspace).broadcast(self.agent_id, "lesson", str(lesson.get("lesson", ""))[:800])
+            status_data = self.learner.evolution_status(len(self.skills.list()))
+            return {
+                "learned": True,
+                "lesson_seq": lesson.get("seq"),
+                "lesson": str(lesson.get("lesson", ""))[:200],
+                "total_lessons": status_data["lessons"],
+                "skills_created": status_data["skills_created"],
+                "evolution_level": status_data["evolution_level"],
+            }
+        except Exception:  # noqa: BLE001 - learning must never break a run
+            return {"learned": False}
 
 
 def fallback_result(note: str, data: Any = None) -> dict[str, Any]:
