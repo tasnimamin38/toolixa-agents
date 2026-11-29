@@ -344,6 +344,9 @@ class WebLearner:
     def __init__(self, learner: SelfLearner) -> None:
         self._learner = learner
 
+    def learn_from_source(self, *, title: str, text: str, url: str) -> dict[str, Any]:
+        return self._learner.learn_from_source(title=title, text=text, url=url)
+
     def learn_from_url(self, url: str) -> dict[str, Any]:
         raw = http_get(url, raw=True)
         match = re.search(r"<title[^>]*>([^<]{1,200})</title>", raw, re.IGNORECASE)
