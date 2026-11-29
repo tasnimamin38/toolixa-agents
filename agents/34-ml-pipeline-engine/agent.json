@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "ml-pipeline-engine",
+  "name": "ML Pipeline Engine",
+  "version": "0.2.0",
+  "category": "data",
+  "description": "Autonomous ML-pipeline agent: dataset profiling, leakage checks, preprocessing design and generated scikit-learn training scripts with evaluation plans.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "dataset_profiling",
+    "leakage_detection",
+    "code_generation",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/34-ml-pipeline-engine",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

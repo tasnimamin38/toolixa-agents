@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "legal-contract-counsel",
+  "name": "Legal Contract Counsel",
+  "version": "0.2.0",
+  "category": "legal",
+  "description": "Autonomous contract-review agent: deterministic clause extraction and risk flagging plus LLM memo writing, redline suggestions and a plain-language risk rating.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "clause_extraction",
+    "risk_flagging",
+    "contract_memo",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/31-legal-contract-counsel",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

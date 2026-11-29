@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "bio-sequence-analyst",
+  "name": "Bio Sequence Analyst",
+  "version": "0.2.0",
+  "category": "science",
+  "description": "Autonomous bioinformatics agent: GC content, reverse complements, ORF finding, restriction-site scans and plain-language interpretation of DNA sequences.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "sequence_analysis",
+    "orf_detection",
+    "restriction_sites",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/33-bio-sequence-analyst",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

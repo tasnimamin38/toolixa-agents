@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "smart-contract-auditor",
+  "name": "Smart Contract Auditor",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous Solidity audit agent: deterministic anti-pattern scanning (tx.origin, delegatecall, selfdestruct, reentrancy hints) plus severity-ranked audit reasoning.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "solidity_scan",
+    "severity_ranking",
+    "audit_reporting",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "security.scan.passive",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/35-smart-contract-auditor",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

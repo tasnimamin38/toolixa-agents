@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "quant-research",
+  "name": "Quant Research",
+  "version": "0.2.0",
+  "category": "finance",
+  "description": "Autonomous quantitative-research agent: CSV profiling, deterministic SMA-crossover backtests and risk metrics (volatility, max drawdown, Sharpe) with assumptions stated.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "backtesting",
+    "risk_metrics",
+    "dataset_profiling",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/32-quant-research",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
