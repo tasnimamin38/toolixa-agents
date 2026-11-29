@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "test-smith",
+  "name": "Test Smith",
+  "version": "0.2.0",
+  "category": "testing",
+  "description": "Autonomous test engineer: LLM reasoning loop, deep planning, module reading, pytest-style unit test design and scoped test-file writing.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "unit_test_design",
+    "edge_case_coverage",
+    "test_file_output",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/11-test-smith",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

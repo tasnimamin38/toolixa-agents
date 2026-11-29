@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "code-reviewer",
+  "name": "Code Reviewer",
+  "version": "0.2.0",
+  "category": "development",
+  "description": "Autonomous senior code reviewer: LLM reasoning loop, deep planning, workspace and syntax inspection, secret scanning and structured review reports.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "structured_code_review",
+    "python_syntax_check",
+    "secret_scan",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/07-code-reviewer",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "data-analyst",
+  "name": "Data Analyst",
+  "version": "0.2.0",
+  "category": "data",
+  "description": "Autonomous data-analysis agent: LLM reasoning loop, deep planning, CSV profiling, workspace inspection and evidence-based analysis with session memory.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "csv_profiling",
+    "evidence_based_analysis",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/08-data-analyst",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

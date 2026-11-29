@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "doc-scribe",
+  "name": "Doc Scribe",
+  "version": "0.2.0",
+  "category": "documentation",
+  "description": "Autonomous documentation engineer: LLM reasoning loop, deep planning, codebase reading and scoped documentation writing.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "documentation_writing",
+    "api_reference",
+    "file_output",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/10-doc-scribe",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

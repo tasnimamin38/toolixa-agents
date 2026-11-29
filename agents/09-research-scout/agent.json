@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "research-scout",
+  "name": "Research Scout",
+  "version": "0.2.0",
+  "category": "research",
+  "description": "Autonomous research agent: LLM reasoning loop, deep planning, multi-source web investigation with URLs, uncertainty tracking and session memory.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "multi_source_research",
+    "source_citation",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/09-research-scout",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
