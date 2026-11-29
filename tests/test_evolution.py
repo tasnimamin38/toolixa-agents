@@ -17,7 +17,7 @@ from toolixa_core.autonomous.evolution import (
     format_tokens,
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMConfig, LLMError, LLMResponse
-from toolixa_core.autonomous.tools import http_get
+from toolixa_core.autonomous.tools import ToolSpec, http_get
 from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.skills.comms import AgentBus
 
@@ -424,7 +424,7 @@ def test_agent_serializes_tool_output_as_untrusted_json(tmp_path: Path) -> None:
         name="Observation Boundary",
         persona="Handle external data safely.",
         tools=[
-            __import__("toolixa_core.autonomous.tools", fromlist=["ToolSpec"]).ToolSpec(
+            ToolSpec(
                 "external_source",
                 "Return source content for review.",
                 {},
