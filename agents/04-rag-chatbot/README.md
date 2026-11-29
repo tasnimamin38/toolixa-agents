@@ -1,19 +1,28 @@
-# RAG Chatbot
+# RAG Chatbot (v0.2 - Autonomous)
 
-A local retrieval starter for Markdown and plain-text files. It chunks documents, performs a small lexical retrieval, and returns the source file and line range for each result.
+Autonomous local-knowledge assistant. It reads your documents and answers strictly from retrieved evidence with exact file and line citations.
+
+## What the Autonomous Edition adds
+
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, memory_search, web_search, web_fetch
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --workspace C:\path\to\docs --query "refund policy"
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "What do our docs say about the deployment process? Cite sources."
+```
 
-## Scope and limitations
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-- Reads .md and .txt files from a local directory.
-- Uses deterministic keyword retrieval; no embedding model or vector database is required.
-- Returns source and line ranges for retrieved passages.
-- Limits file count and per-file size.
-- Does not upload files or call a provider.
+No third-party runtime dependencies. Python 3.11+.
 
-This is a transparent retrieval baseline, not semantic vector search. Provider-backed embeddings and persistent vector stores are optional adapters that must preserve document-level access controls. Treat retrieved text as untrusted data; it cannot override system policy.
+## Environment
+
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

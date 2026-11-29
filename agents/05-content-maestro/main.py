@@ -1,74 +1,55 @@
-"""Editorial brief scaffold that clearly distinguishes planning from research."""
+"""Content Maestro - autonomous editorial strategy agent (v0.2)."""
 
 from __future__ import annotations
 
-import argparse
-import json
+from pathlib import Path
+
+from toolixa_core.autonomous import AutonomousAgent, run_cli
+from toolixa_core.autonomous import tools as toolkit
+from toolixa_core.autonomous.memory import SessionMemory
+from toolixa_core.autonomous.skills import fallback_result
+
+PERSONA = """\
+You are Content Maestro, an autonomous editorial strategist.
+Mission: research the topic with web search and page fetches, then produce
+publication-ready content briefs, outlines or full drafts - whatever the goal requires.
+Rules:
+- Never fabricate facts, quotes, names or statistics; mark anything unverified as
+  needing a fact check.
+- Adapt tone, depth and format to the stated audience and channel.
+- End every deliverable with a fact-check checklist of the claims used."""
 
 
-def build_brief(
-    topic: str, *, audience: str = "general", content_format: str = "article"
-) -> dict[str, object]:
-    normalized = topic.strip()
-    if not normalized:
-        raise ValueError("topic cannot be empty")
-    if not audience.strip() or not content_format.strip():
-        raise ValueError("audience and content_format cannot be empty")
-    return {
-        "topic": normalized,
-        "audience": audience.strip(),
-        "format": content_format.strip(),
-        "research_status": "not_performed",
-        "title_angles": [
-            f"What readers should know about {normalized}",
-            f"Common misconceptions about {normalized}",
-            f"Practical decisions involving {normalized}",
-        ],
-        "outline": [
-            {"section": "Hook and audience problem", "purpose": "Explain why the topic matters."},
-            {"section": "Core explanation", "purpose": "Define key terms and mechanisms."},
-            {
-                "section": "Evidence and examples",
-                "purpose": "Insert verified data and sourced examples.",
-            },
-            {
-                "section": "Risks and trade-offs",
-                "purpose": "Explain limitations and counterpoints.",
-            },
-            {
-                "section": "Practical takeaway",
-                "purpose": "Give clear next steps without unsupported promises.",
-            },
-        ],
+def _fallback(goal: str, context: object) -> dict[str, object]:
+    brief = {
+        "topic": goal,
+        "objective": "Clarify the intended audience, channel and success metric before writing.",
+        "outline": ["Hook", "Problem", "Key insight", "Practical steps", "Call to action"],
         "research_questions": [
-            f"What are the latest authoritative facts about {normalized}?",
-            "Which official regulator, government, or primary-source documents support the key claims?",
-            "What dates, eligibility rules, fees, and geographic limits must be stated?",
+            "Who exactly is the audience and what do they already know?",
+            "What are the three strongest evidence points for the core claim?",
+            "What would make a reader share or act on this piece?",
         ],
-        "fact_check": [
-            "Verify figures against current primary sources.",
-            "Record source URL and publication or update date.",
-            "Check geographic and eligibility limitations.",
-            "Separate confirmed facts from opinion and editorial framing.",
-            "Do not publish unverified performance, savings, or ranking claims.",
-        ],
-        "sources": [],
+        "fact_check_required": ["All statistics", "All quotes", "All product or factual claims"],
     }
+    return fallback_result(
+        "Deterministic fallback: skeleton editorial brief (live research requires TOOLIXA_LLM_API_KEY).",
+        brief,
+    )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--topic", required=True)
-    parser.add_argument("--audience", default="general")
-    parser.add_argument("--format", dest="content_format", default="article")
-    args = parser.parse_args()
-    print(
-        json.dumps(
-            build_brief(args.topic, audience=args.audience, content_format=args.content_format),
-            indent=2,
-        )
+def build(workspace: Path) -> AutonomousAgent:
+    memory = SessionMemory("content-maestro", workspace)
+    return AutonomousAgent(
+        agent_id="content-maestro",
+        name="Content Maestro",
+        persona=PERSONA,
+        tools=[*toolkit.builtin_tools(workspace), toolkit.memory_search_tool(memory)],
+        workspace=workspace,
+        memory=memory,
+        fallback=_fallback,
     )
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(build)

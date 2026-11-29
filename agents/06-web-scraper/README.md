@@ -1,22 +1,28 @@
-# Web Scraper
+# Web Scraper (v0.2 - Autonomous)
 
-A safe local-HTML extraction starter. It reads an HTML file from disk and extracts the title, meta description, headings, canonical URL, and links.
+Autonomous web-extraction agent. It fetches pages, extracts titles, headings and links, and returns clean structured output.
 
-## Install
+## What the Autonomous Edition adds
 
-~~~powershell
-python -m pip install -e ../../core
-python -m pip install -r requirements.txt
-~~~
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, web_fetch, web_search, extract_links
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --file C:\path\to\saved-page.html --base-url https://example.org/page
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "Extract the headings and links from https://example.com/blog"
+```
 
-The optional base URL is used only to resolve relative links. It is not fetched.
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-## Security boundary
+No third-party runtime dependencies. Python 3.11+.
 
-This version does not make outbound HTTP requests, follow links, use browser automation, bypass access controls, or fetch private URLs. Network crawling is intentionally withheld until a transport can pin validated DNS results to the actual connection or use a separately enforced egress proxy. The local parser is suitable for saved HTML and test fixtures only.
+## Environment
+
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

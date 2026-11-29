@@ -2,18 +2,29 @@
   "schema_version": 1,
   "id": "content-maestro",
   "name": "Content Maestro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "content",
-  "description": "Creates structured editorial briefs with research questions and fact-check requirements, without fabricating research.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [],
+  "description": "Autonomous editorial strategist: LLM reasoning loop, deep planning, web research, publication-ready briefs, outlines and drafts with fact-check checklists.",
+  "status": "experimental",
   "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
     "content_brief",
     "editorial_outline",
-    "fact_check_checklist"
+    "fact_check_checklist",
+    "web_research",
+    "session_memory",
+    "deterministic_fallback"
   ],
-  "permissions": [],
-  "status": "experimental",
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/05-content-maestro",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }

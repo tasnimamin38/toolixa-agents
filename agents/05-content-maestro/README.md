@@ -1,13 +1,28 @@
-# Content Maestro
+# Content Maestro (v0.2 - Autonomous)
 
-A research-aware content planning starter. It creates an editorial brief, suggested angles, section outline, research questions, and a fact-check checklist.
+Autonomous editorial strategist. It researches topics on the web and produces briefs, outlines and drafts with fact-check checklists.
+
+## What the Autonomous Edition adds
+
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, web_search, web_fetch, memory_search
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --topic "How high-yield savings accounts work" --audience "US consumers" --format "video script"
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "Write a content brief about local-first AI tooling for developers."
+```
 
-## Important limitation
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-This starter does not browse the web, retrieve sources, or call a language model. Its output explicitly marks research as not performed and identifies the facts that a human or configured research adapter should verify before publication.
+No third-party runtime dependencies. Python 3.11+.
+
+## Environment
+
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

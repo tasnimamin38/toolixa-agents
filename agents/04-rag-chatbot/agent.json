@@ -2,20 +2,30 @@
   "schema_version": 1,
   "id": "rag-chatbot",
   "name": "RAG Chatbot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "knowledge",
-  "description": "Indexes local Markdown and text documents and retrieves passages with exact source line ranges.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [],
+  "description": "Autonomous local-knowledge assistant: LLM reasoning loop, deep planning, document retrieval with source line citations, session memory and web clarification.",
+  "status": "experimental",
   "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
     "local_text_ingestion",
     "keyword_retrieval",
-    "source_line_citations"
+    "source_line_citations",
+    "session_memory",
+    "web_search",
+    "deterministic_fallback"
   ],
   "permissions": [
-    "workspace.read"
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
   ],
-  "status": "experimental",
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/04-rag-chatbot",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }

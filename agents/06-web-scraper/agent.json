@@ -2,22 +2,30 @@
   "schema_version": 1,
   "id": "web-scraper",
   "name": "Web Scraper",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "web",
-  "description": "Extracts title, metadata, headings, and safe HTTP(S) or relative links from a supplied local HTML file.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [
-    "beautifulsoup4>=4.12,<5"
-  ],
+  "description": "Autonomous web-extraction agent: LLM reasoning loop, deep planning, page fetching, text/link extraction and structured output with session memory.",
+  "status": "experimental",
   "capabilities": [
-    "local_html_parsing",
+    "llm_reasoning_loop",
+    "deep_planning",
+    "page_fetching",
     "metadata_extraction",
-    "link_extraction"
+    "link_extraction",
+    "structured_output",
+    "session_memory",
+    "deterministic_fallback"
   ],
   "permissions": [
-    "workspace.read"
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
   ],
-  "status": "experimental",
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/06-web-scraper",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }
