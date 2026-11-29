@@ -1,4 +1,4 @@
-# Toolixa Autonomous Edition (v0.2)
+# Toolixa Autonomous Edition (v0.3)
 
 Forty autonomous agents on one shared runtime (`core/src/toolixa_core/autonomous/`)
 and one shared skills layer (`core/src/toolixa_core/skills/`).
@@ -103,6 +103,30 @@ token usage, timing.
 | 38 | Knowledge Graph Builder | entity/co-occurrence graphs, Mermaid maps |
 | 39 | Digital Forensics | log timelines, IOCs, evidence-backed reports |
 | 40 | Supply Chain Auditor | dependency audits, typo-squat checks, SBOM |
+
+## Self-evolution (v0.3)
+
+The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py` and is injected into every agent by the shared runtime.
+
+### Skill creator
+- `skill_create(name, description, code)` validates the name (snake_case), compiles the source, rejects dangerous constructs (subprocess, ctypes, socket, os.system, dynamic import, eval/exec) and installs the skill under `.toolixa/skills/<name>.py` with a JSON metadata sidecar (author, SHA-256, timestamps).
+- `skill_list()` lists installed skills; `skill_run(name, function, args)` loads and executes a skill function with JSON arguments.
+
+### Experiential learning
+- After every run the runtime distils a lesson (goal, approach, tools, duration, status) into `.toolixa/learned/lessons.jsonl`, a hash-chained, tamper-evident ledger identical in spirit to the agent bus.
+- `lesson_recall(query)` scores stored lessons by keyword overlap so an agent reuses its own experience.
+- Lessons are also broadcast to the agent bus, so all 40 agents share one evolving knowledge pool.
+
+### Web learning
+- `web_learn(url)` fetches a page and distils source-attributed lessons from its text.
+- `learn_from_web(query)` searches the open web and learns from the top results, letting each agent evolve deeper inside its own category.
+
+### Telemetry
+- `RunTelemetry` tracks runtime seconds, LLM calls, tool calls, steps and token usage per run, persisted under `.toolixa/telemetry/<agent_id>.jsonl`.
+- `telemetry_report()` returns the current run plus lifetime totals in human-readable token units (k/m).
+
+### Evolution level
+- `evolution_status()` reports lessons, created skills and `evolution_level = 1 + isqrt(lessons + 5 * skills_created)`, a deterministic growth metric per agent.
 
 ## Safety model
 

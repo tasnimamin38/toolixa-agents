@@ -140,6 +140,19 @@ reasoning is unavailable.
 | 30 | Desktop Automation | safe desktop control and automation scripts |
 | 31 | Legal Contract Counsel | clause extraction, risk flags, review memos |
 
+## Self-evolution
+
+Every agent ships with a self-evolution layer (`core/src/toolixa_core/autonomous/evolution.py`) wired into the shared runtime, so all 40 agents get it without per-agent code:
+
+- Skill creator (`skill_create`, `skill_list`, `skill_run`): an agent can write a new Python skill, have it compiled and safety-checked (blocked constructs: subprocess, ctypes, socket, dynamic import escapes), install it under `.toolixa/skills/`, and run it later. Skills persist in the workspace and are listed with author and SHA-256.
+- Self-learned lessons (`lesson_save`, `lesson_recall`, automatic post-task learning): after every run, autonomous or deterministic fallback, the runtime distils the goal, plan, tools used and duration into a hash-chained lesson ledger at `.toolixa/learned/lessons.jsonl`. Agents recall relevant lessons before starting similar work, so experience survives across sessions.
+- Web learning (`web_learn`, `learn_from_web`): an agent can fetch any http(s) page or search the open web and distil what it reads into durable, source-attributed lessons, evolving inside its own category.
+- Evolution status (`evolution_status`): lessons, created skills and a deterministic evolution level computed from both.
+- Telemetry (`telemetry_report`): runtime seconds, LLM calls, tool calls, steps, prompt/completion tokens, human-readable token totals (k/m format), tokens per second, plus lifetime totals persisted per agent under `.toolixa/telemetry/`.
+- Inter-agent communication (`bus_send`, `bus_inbox`): every agent can publish messages and lessons to the hash-chained agent bus and read what the others learned, so evolution is collective, not isolated.
+
+The runtime also auto-learns: `AutonomousAgent.run()` records telemetry, distils a lesson and broadcasts it to the bus on every successful run, including the deterministic fallback path.
+
 ## Shared skills layer
 
 Injected by the runtime into every agent's system prompt (`core/src/toolixa_core/skills`):
