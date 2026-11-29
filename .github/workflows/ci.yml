@@ -52,6 +52,12 @@ jobs:
                 printf '%s\n' "$out"
                 echo ""
               } >> "$log"
+            else
+              {
+                echo "## PASS: $name"
+                printf '%s\n' "$out"
+                echo ""
+              }
             fi
           }
 
