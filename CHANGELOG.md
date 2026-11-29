@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Live field test harness: scripts/field_test.py plus an on-demand "Field test (live LLM)" CI workflow; the key is supplied via repository secret, with a global LLM-call budget for rate-limited trial keys.
+
 ## 0.4.0 - 2026-11-29
 
 - Resilience: LLM client retries transient failures (429/5xx, network errors) with exponential backoff and Retry-After support.
