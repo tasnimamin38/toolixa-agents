@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from toolixa_core.autonomous.approvals import ApprovalGate
 from toolixa_core.autonomous.evolution import (
     RunTelemetry,
     SelfLearner,
@@ -22,7 +23,6 @@ from toolixa_core.autonomous.evolution import (
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
-from toolixa_core.autonomous.approvals import ApprovalGate
 from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.queue import TaskQueue
 from toolixa_core.autonomous.tools import ToolRegistry, ToolSpec
