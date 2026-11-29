@@ -486,7 +486,7 @@ class WebCache:
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             return None
-        if self._ttl and (time.time() - float(data.get("ts", 0))) > self._ttl:
+        if self._ttl <= 0 or (time.time() - float(data.get("ts", 0))) > self._ttl:
             return None
         return str(data.get("text", "")) or None
 
