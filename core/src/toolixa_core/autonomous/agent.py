@@ -5,16 +5,17 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from uuid import uuid4
 
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
 from toolixa_core.autonomous.tools import ToolRegistry, ToolSpec
-from toolixa_core.skills import shared_skill_prompt
 from toolixa_core.contracts.request import ExecutionBudget
+from toolixa_core.skills import shared_skill_prompt
 
 TOOL_PROTOCOL = """\
 You run in a think-act-observe loop. Each turn reply with exactly ONE JSON object:

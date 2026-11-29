@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 from pathlib import Path
 from typing import Any, Iterator
@@ -19,7 +20,7 @@ from toolixa_core.autonomous.tools import (
 
 EXCLUDED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", ".toolixa"}
 
-_HREF = re.compile(r'href=["\']([^"'#]+)["\']')
+_HREF = re.compile(r"""href=["']([^"'#]+)["']""")
 
 
 def iter_text_files(workspace: Path, max_files: int = 300) -> Iterator[Path]:
@@ -132,7 +133,19 @@ def page_text_and_links(url: str) -> dict[str, Any]:
     return {"text": strip_html(raw_html)[:4000], "links": extract_links(raw_html)[:40]}
 
 
-def fallback_result(note: str) -> dict[str, Any]:
-    """Standard shape for deterministic (no-LLM) answers."""
+def fallback_result(note: str, data: Any = None) -> dict[str, Any]:
+    """Standard result shape for the deterministic (no-LLM) fallback path."""
 
-    return {"status": "fallback", "answer": note}
+    answer = note
+    if data is not None:
+        answer = note + "\n\n" + json.dumps(data, ensure_ascii=False, indent=2)
+    return {
+        "status": "succeeded",
+        "mode": "deterministic-fallback",
+        "note": note,
+        "answer": answer,
+        "data": data,
+        "plan": None,
+        "steps": [],
+        "usage": {},
+    }

@@ -296,7 +296,7 @@ def web_search_tool() -> ToolSpec:
             page = http_get(url)
         except Exception as exc:  # noqa: BLE001 - reported to the model, not raised
             return f"error: search unavailable: {exc}"
-        links = re.findall(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, flags=re.S)
+        links = re.findall(r"""href=["']([^"'#]+)["']""", text)
         results = [f"- {strip_html(title).strip()}: {href}" for href, title in links[:8]]
         return "\n".join(results) or "no results parsed (the search endpoint may be blocking automated access)"
 

@@ -1,5 +1,3 @@
-import json
-
 from toolixa_core.skills.coding import lint_code
 from toolixa_core.skills.comms import AgentBus
 from toolixa_core.skills.marketing import seo_score, virality_score

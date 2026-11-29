@@ -33,7 +33,7 @@ def profile_dataset(path: Path, max_rows: int = 500) -> dict[str, Any]:
             header = next(reader)
         except StopIteration:
             return {"error": "empty file", "file": path.name}
-        rows = [row for _, row in zip(range(max_rows), reader)]
+        rows = [row for _, row in zip(range(max_rows), reader, strict=False)]
     columns: list[dict[str, Any]] = []
     for index, name in enumerate(header):
         values = [row[index] for row in rows if index < len(row)]

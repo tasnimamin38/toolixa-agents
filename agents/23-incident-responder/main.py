@@ -28,7 +28,7 @@ def build(workspace: Path) -> AutonomousAgent:
         tools=[*toolkit.builtin_tools(workspace), toolkit.secret_scan_tool(workspace)],
         workspace=workspace,
         fallback=lambda goal, context: fallback_result(
-            "Deterministic fallback: point me at a log file (e.g. "triage logs/app.log") or set TOOLIXA_LLM_API_KEY (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
+            "Deterministic fallback: point me at a log file (e.g. 'triage logs/app.log') or set TOOLIXA_LLM_API_KEY for full autonomous behaviour."
         ),
     )
 

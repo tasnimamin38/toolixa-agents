@@ -33,7 +33,7 @@ def build(workspace: Path) -> AutonomousAgent:
         ],
         workspace=workspace,
         fallback=lambda goal, context: fallback_result(
-            "Deterministic fallback: keyword research requires an LLM; scoring works - try "score <text> for keywords a, b" (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
+            "Deterministic fallback: keyword research requires an LLM; scoring works - try 'score <text> for keywords a, b' (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
         ),
     )
 
