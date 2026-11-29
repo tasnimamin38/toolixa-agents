@@ -70,7 +70,10 @@ def test_google_payload_and_parse_roundtrip() -> None:
 def test_google_url_and_config_fallbacks() -> None:
     url = google_generate_url("https://generativelanguage.googleapis.com/v1beta", "gemini-2.0-flash", "K")
     assert url.endswith("/models/gemini-2.0-flash:generateContent?key=K")
-    config = LLMConfig.from_env({"ANTHROPIC_API_KEY": "anthropic-key"})
-    assert config.provider == "openai"  # no base URL hint, explicit provider wins only when set
+    config = LLMConfig.from_env({"TOOLIXA_LLM_API_KEY": "k"})
+    assert config.provider == "openai"
+    config_anthropic = LLMConfig.from_env({"ANTHROPIC_API_KEY": "k2", "TOOLIXA_LLM_PROVIDER": "anthropic"})
+    assert config_anthropic.provider == "anthropic"
+    assert config_anthropic.api_key == "k2"
     with pytest.raises(LLMError):
         LLMConfig.from_env({})
