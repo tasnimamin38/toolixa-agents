@@ -4,12 +4,20 @@ from __future__ import annotations
 
 import csv
 import html as html_module
+import os
 import re
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import quote_plus, urlparse
+
+from toolixa_core.skills.automation import AutomationUnavailable, desktop_controller
+from toolixa_core.skills.coding import lint_code
+from toolixa_core.skills.comms import AgentBus
+from toolixa_core.skills.marketing import seo_score, virality_score
+from toolixa_core.skills.psychology import hook_analysis
+from toolixa_core.skills.publish import PublishUnavailable, publish_facebook, schedule_post
 
 MAX_WEB_CHARS = 20_000
 MAX_READ_CHARS = 100_000
@@ -27,6 +35,14 @@ PRIVATE_KEY = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 RISKY_EVAL = re.compile(r"\b(?:eval|exec)\s*\(")
 SHELL_TRUE = re.compile(r"\bshell\s*=\s*True\b")
 TAG_RE = re.compile(r"<[^>]+>")
+
+_LANG_ALIASES = {
+    "py": "python", "python": "python",
+    "json": "json",
+    "js": "javascript", "javascript": "javascript",
+    "ts": "typescript", "typescript": "typescript",
+    "html": "html",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +85,10 @@ def safe_path(workspace: Path, relative: str) -> Path:
     if not candidate.is_relative_to(workspace.resolve()):
         raise ValueError("path escapes the workspace sandbox")
     return candidate
+
+
+def _agent_id() -> str:
+    return os.environ.get("TOOLIXA_AGENT_ID") or "unknown"
 
 
 def strip_html(text: str) -> str:
@@ -149,16 +169,41 @@ def python_syntax_tool(workspace: Path) -> ToolSpec:
         target = safe_path(workspace, str(args.get("path", "")))
         if not target.is_file():
             return f"error: not a file: {target.name}"
-        try:
-            compile(target.read_text(encoding="utf-8", errors="replace"), str(target), "exec")
-        except SyntaxError as exc:
-            return f"syntax error at line {exc.lineno}: {exc.msg}"
-        return "syntax OK"
+        report = lint_code(target.read_text(encoding="utf-8", errors="replace"), "python")
+        return "syntax OK" if report["ok"] else "; ".join(str(issue) for issue in report["issues"])
 
     return ToolSpec(
         "python_syntax_check",
         "Check one Python file for syntax errors.",
         {"path": "relative file path"},
+        handler,
+    )
+
+
+def lint_code_tool(workspace: Path) -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        target = safe_path(workspace, str(args.get("path", "")))
+        language = _LANG_ALIASES.get(str(args.get("language", "")).lower(), target.suffix.lstrip(".").lower())
+        report = lint_code(target.read_text(encoding="utf-8", errors="replace"), language)
+        return "lint OK" if report["ok"] else "\n".join(str(issue) for issue in report["issues"])
+
+    return ToolSpec(
+        "lint_code_file",
+        "Offline sanity-lint of a code file (python, json, js/ts, html).",
+        {"path": "relative file path", "language": "language hint"},
+        handler,
+    )
+
+
+def lint_code_text_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        report = lint_code(str(args.get("code", "")), str(args.get("language", "python")))
+        return "lint OK" if report["ok"] else "\n".join(str(issue) for issue in report["issues"])
+
+    return ToolSpec(
+        "lint_code_text",
+        "Offline sanity-lint of a code snippet before writing it anywhere.",
+        {"code": "code text", "language": "python/json/javascript/typescript/html"},
         handler,
     )
 
@@ -295,11 +340,171 @@ def extract_links_tool() -> ToolSpec:
     )
 
 
+def broadcast_tool(workspace: Path) -> ToolSpec:
+    bus = AgentBus(workspace)
+
+    def handler(args: dict[str, Any]) -> str:
+        entry = bus.broadcast(_agent_id(), str(args.get("kind", "note")), str(args.get("message", "")))
+        return f"broadcast #{entry['seq']} hash={str(entry['hash'])[:12]}"
+
+    return ToolSpec(
+        "broadcast",
+        "Publish a durable fact/decision/result to the shared agent bus (all agents can read it).",
+        {"kind": "fact|decision|result|question", "message": "what other agents should know"},
+        handler,
+    )
+
+
+def read_bus_tool(workspace: Path) -> ToolSpec:
+    bus = AgentBus(workspace)
+
+    def handler(args: dict[str, Any]) -> str:
+        entries = bus.read(str(args.get("query", "")), limit=20)
+        if not entries:
+            return "(bus is empty or no matches)"
+        return "\n".join(f"#{entry['seq']} [{entry['from']}/{entry['kind']}] {entry['content'][:200]}" for entry in entries)
+
+    return ToolSpec(
+        "read_bus",
+        "Read the shared agent bus: knowledge, decisions and results from all agents.",
+        {"query": "optional filter text"},
+        handler,
+    )
+
+
+def virality_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        report = virality_score(str(args.get("content", "")), str(args.get("platform", "generic")))
+        return f"virality {report['total']}/100: {report['components']}"
+
+    return ToolSpec(
+        "virality_score",
+        "Score content 0-100 for viral potential on a platform (hook, length, hashtags, readability, CTA).",
+        {"content": "post text", "platform": "instagram/facebook/youtube/linkedin/tiktok/x"},
+        handler,
+    )
+
+
+def seo_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        keywords = [str(item) for item in (args.get("keywords") or [])]
+        report = seo_score(str(args.get("content", "")), keywords)
+        return f"seo {report['total']}/100: {report['details']}"
+
+    return ToolSpec(
+        "seo_score",
+        "Score content 0-100 for keyword usage and front-loading.",
+        {"content": "text to analyse", "keywords": "list of target keywords"},
+        handler,
+    )
+
+
+def hook_analysis_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        report = hook_analysis(str(args.get("content", "")))
+        detected = ", ".join(f"{item['trigger']} ({item['evidence']})" for item in report["detected"])
+        return f"triggers ({report['trigger_count']}): {detected or 'none detected'}"
+
+    return ToolSpec(
+        "hook_analysis",
+        "Detect which psychological persuasion triggers the content uses.",
+        {"content": "text to analyse"},
+        handler,
+    )
+
+
+def schedule_post_tool(workspace: Path) -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        entry = schedule_post(
+            workspace,
+            str(args.get("platform", "")),
+            str(args.get("content", "")),
+            str(args.get("run_at", "")),
+            author=_agent_id(),
+        )
+        return f"scheduled #{entry['id']} for {entry['run_at']} on {entry['platform']}"
+
+    return ToolSpec(
+        "schedule_post",
+        "Queue content for publishing at an ISO-8601 time (local queue; a publisher agent drains it).",
+        {"platform": "platform name", "content": "post text", "run_at": "ISO-8601 timestamp"},
+        handler,
+    )
+
+
+def publish_facebook_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        try:
+            result = publish_facebook(str(args.get("message", "")))
+            return f"posted to facebook, post_id={result['post_id']}"
+        except PublishUnavailable as exc:
+            return f"unavailable: {exc}"
+
+    return ToolSpec(
+        "publish_facebook",
+        "Post directly to a Facebook Page (needs TOOLIXA_FB_PAGE_ID + TOOLIXA_FB_ACCESS_TOKEN).",
+        {"message": "post text"},
+        handler,
+    )
+
+
+def desktop_status_tool() -> ToolSpec:
+    def handler(args: dict[str, Any]) -> str:
+        try:
+            desktop_controller()
+            return "desktop automation available (pyautogui installed)"
+        except AutomationUnavailable as exc:
+            return f"unavailable: {exc}"
+
+    return ToolSpec("desktop_status", "Check whether desktop automation is available.", {}, handler)
+
+
+def desktop_tools() -> list[ToolSpec]:
+    """Live desktop tools; only added when pyautogui is actually installed."""
+    try:
+        controller = desktop_controller()
+    except AutomationUnavailable:
+        return [desktop_status_tool()]
+
+    def screenshot(args: dict[str, Any]) -> str:
+        try:
+            path = str(args.get("path", ".toolixa/desktop/screenshot.png"))
+            target = safe_path(Path.cwd(), path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            controller.screenshot(str(target))
+            return f"screenshot saved to {target}"
+        except Exception as exc:  # noqa: BLE001 - tool boundary
+            return f"error: {exc}"
+
+    def click(args: dict[str, Any]) -> str:
+        try:
+            controller.click(int(args.get("x", 0)), int(args.get("y", 0)))
+            return f"clicked {args.get('x')}, {args.get('y')}"
+        except Exception as exc:  # noqa: BLE001 - tool boundary
+            return f"error: {exc}"
+
+    def type_text(args: dict[str, Any]) -> str:
+        try:
+            controller.typewrite(str(args.get("text", ""))[:500], interval=0.03)
+            return "typed"
+        except Exception as exc:  # noqa: BLE001 - tool boundary
+            return f"error: {exc}"
+
+    return [
+        desktop_status_tool(),
+        ToolSpec("desktop_screenshot", "Save a screenshot of the screen.", {"path": "relative output path"}, screenshot),
+        ToolSpec("desktop_click", "Move the mouse and click at screen coordinates.", {"x": "x pixel", "y": "y pixel"}, click),
+        ToolSpec("desktop_type", "Type text into the focused window (max 500 chars).", {"text": "text to type"}, type_text),
+    ]
+
+
 def builtin_tools(workspace: Path) -> list[ToolSpec]:
-    """Default toolset: workspace inspection plus web access."""
+    """Default toolset: workspace inspection, web access and the shared agent bus."""
     return [
         workspace_list_tool(workspace),
         workspace_read_tool(workspace),
         web_fetch_tool(),
         web_search_tool(),
+        broadcast_tool(workspace),
+        read_bus_tool(workspace),
     ]

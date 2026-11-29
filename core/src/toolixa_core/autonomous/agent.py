@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -12,6 +13,7 @@ from uuid import uuid4
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
 from toolixa_core.autonomous.tools import ToolRegistry, ToolSpec
+from toolixa_core.skills import shared_skill_prompt
 from toolixa_core.contracts.request import ExecutionBudget
 
 TOOL_PROTOCOL = """\
@@ -97,6 +99,7 @@ class AutonomousAgent:
             self.memory = SessionMemory(agent_id, self.workspace)
         else:
             self.memory = None
+        os.environ["TOOLIXA_AGENT_ID"] = agent_id
 
     @property
     def llm(self) -> LLMClient:
@@ -119,6 +122,8 @@ class AutonomousAgent:
             + (tools or "(none)")
             + "\n\n# Tool protocol\n"
             + TOOL_PROTOCOL
+            + "\n\n"
+            + shared_skill_prompt()
         )
 
     def plan(self, goal: str, context: dict[str, Any] | None) -> list[str] | None:
