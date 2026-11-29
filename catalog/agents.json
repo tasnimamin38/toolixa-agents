@@ -18,7 +18,6 @@
         "session_memory",
         "web_search",
         "web_fetch",
-        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -48,7 +47,8 @@
         "passive_secret_pattern_scan",
         "python_risk_pattern_scan",
         "redacted_findings",
-        "agent_bus",
+        "session_memory",
+        "web_search",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -79,7 +79,8 @@
         "dependency_validation",
         "topological_ordering",
         "multi_agent_delegation",
-        "agent_bus",
+        "session_memory",
+        "web_search",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -108,7 +109,8 @@
         "local_text_ingestion",
         "keyword_retrieval",
         "source_line_citations",
-        "agent_bus",
+        "session_memory",
+        "web_search",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -138,7 +140,7 @@
         "editorial_outline",
         "fact_check_checklist",
         "web_research",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -167,7 +169,7 @@
         "metadata_extraction",
         "link_extraction",
         "structured_output",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -196,7 +198,7 @@
         "structured_code_review",
         "python_syntax_check",
         "secret_scan",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -224,7 +226,7 @@
         "deep_planning",
         "csv_profiling",
         "evidence_based_analysis",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -252,7 +254,7 @@
         "deep_planning",
         "multi_source_research",
         "source_citation",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -280,7 +282,7 @@
         "documentation_writing",
         "api_reference",
         "file_output",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -310,7 +312,7 @@
         "unit_test_design",
         "edge_case_coverage",
         "test_file_output",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -340,7 +342,6 @@
         "meaning_preserving_translation",
         "ambiguity_flagging",
         "glossary_memory",
-        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -368,7 +369,7 @@
         "meeting_summarisation",
         "action_item_extraction",
         "file_output",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -397,7 +398,7 @@
         "deep_planning",
         "tone_matching",
         "subject_line_options",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -425,7 +426,7 @@
         "sql_writing",
         "sql_explanation",
         "destructive_statement_guard",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -446,7 +447,7 @@
       "name": "Learning Coach",
       "version": "0.2.0",
       "category": "education",
-      "description": "Autonomous learning-coach agent: LLM reasoning loop, personalised study plans, first-principles explanations with exercises, and current web resources.",
+      "description": "Autonomous learning-coach agent: LLM reasoning loop, personalised study plans, first-principles explanations with examples and exercises, and current web resources.",
       "status": "experimental",
       "capabilities": [
         "llm_reasoning_loop",
@@ -454,7 +455,7 @@
         "study_plan_design",
         "first_principles_explanation",
         "practice_exercises",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -482,7 +483,7 @@
         "milestone_planning",
         "risk_register",
         "multi_agent_delegation",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -512,7 +513,6 @@
         "request_design",
         "integration_code",
         "file_output",
-        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -542,7 +542,6 @@
         "mermaid_diagrams",
         "codebase_mapping",
         "file_output",
-        "agent_bus",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -564,7 +563,7 @@
       "name": "Release Manager",
       "version": "0.2.0",
       "category": "operations",
-      "description": "Autonomous release agent: LLM reasoning loop, deep planning, changelog drafting, release notes, version-bump checklists and rollback plans; can write Markdown files.",
+      "description": "Autonomous release agent: LLM reasoning loop, deep planning, changelog drafting, release notes, version-bump checklists and migration notes; can write Markdown files.",
       "status": "experimental",
       "capabilities": [
         "llm_reasoning_loop",
@@ -573,7 +572,7 @@
         "release_notes",
         "rollback_planning",
         "file_output",
-        "agent_bus",
+        "session_memory",
         "deterministic_fallback"
       ],
       "permissions": [
@@ -595,7 +594,7 @@
       "name": "Threat Intel",
       "version": "0.2.0",
       "category": "security",
-      "description": "Autonomous defensive threat-intelligence agent: LLM reasoning loop, deep planning, multi-source web research on threats and CVEs, MITRE-style mapping, bus-shared intel briefs.",
+      "description": "Autonomous threat-intelligence agent: LLM reasoning loop, deep planning, multi-source web research on threats and CVEs, MITRE ATT&CK mapping, bus-shared intel briefs.",
       "status": "experimental",
       "capabilities": [
         "llm_reasoning_loop",
@@ -834,7 +833,7 @@
       "name": "Script Studio",
       "version": "0.2.0",
       "category": "content",
-      "description": "Autonomous video-script agent: LLM reasoning loop, deep planning, retention-structured scripts for YouTube/Reels/TikTok, psychology-trigger and virality scoring.",
+      "description": "Autonomous video-script agent: LLM reasoning loop, deep planning, retention-structured scripts (hook, body, CTA) for YouTube/Reels/TikTok, psychology-trigger and virality scoring.",
       "status": "experimental",
       "capabilities": [
         "llm_reasoning_loop",

@@ -177,7 +177,7 @@ work; any agent can read the full history. Knowledge is shared, authority is not
 Every push runs the full gate (see `.github/workflows/ci.yml`):
 
 1. `python -m compileall` over core, agents, scripts and tests
-2. `ruff check` and `ruff format --check`
+2. `ruff check` (lint)
 3. Catalog validation: manifests, permission allowlist, docs and entrypoints
 4. Full pytest suite, including an import-and-build test over all 40 agents
 5. Dependency security audit workflow
