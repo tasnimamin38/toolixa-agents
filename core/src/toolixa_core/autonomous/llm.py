@@ -1,0 +1,113 @@
+"""OpenAI-compatible chat client built on the standard library only."""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+DEFAULT_BASE_URL = "https://api.openai.com/v1"
+DEFAULT_MODEL = "gpt-4o-mini"
+
+
+class LLMError(RuntimeError):
+    """A bounded, user-safe LLM failure."""
+
+
+@dataclass(frozen=True, slots=True)
+class LLMConfig:
+    base_url: str
+    api_key: str
+    model: str
+    timeout_seconds: float = 60.0
+
+    @classmethod
+    def from_env(cls, environ: dict[str, str] | None = None) -> LLMConfig:
+        values = os.environ if environ is None else environ
+        api_key = values.get("TOOLIXA_LLM_API_KEY") or ""
+        if not api_key:
+            raise LLMError("TOOLIXA_LLM_API_KEY is not set; autonomous mode is unavailable.")
+        base_url = (values.get("TOOLIXA_LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        model = values.get("TOOLIXA_LLM_MODEL") or DEFAULT_MODEL
+        try:
+            timeout = float(values.get("TOOLIXA_LLM_TIMEOUT_SECONDS", "60"))
+        except ValueError:
+            timeout = 60.0
+        return cls(base_url=base_url, api_key=api_key, model=model, timeout_seconds=max(1.0, timeout))
+
+
+@dataclass(frozen=True, slots=True)
+class LLMResponse:
+    content: str
+    model: str
+    usage: dict[str, int]
+    finish_reason: str
+
+
+class LLMClient:
+    """Minimal chat-completions client; works with any OpenAI-compatible endpoint."""
+
+    def __init__(self, config: LLMConfig) -> None:
+        self._config = config
+
+    @property
+    def model(self) -> str:
+        return self._config.model
+
+    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = urllib.request.Request(
+            self._config.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + self._config.api_key,
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self._config.timeout_seconds) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+            raise LLMError(f"LLM HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+            raise LLMError(f"LLM request failed: {exc}") from exc
+
+    def chat(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int = 2000,
+        response_json: bool = False,
+    ) -> LLMResponse:
+        payload: dict[str, Any] = {
+            "model": self._config.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if response_json:
+            payload["response_format"] = {"type": "json_object"}
+        try:
+            body = self._post(payload)
+        except LLMError as exc:
+            if response_json and "HTTP 400" in str(exc):
+                payload.pop("response_format", None)
+                body = self._post(payload)
+            else:
+                raise
+        choices = body.get("choices") or []
+        if not choices:
+            raise LLMError("LLM returned no choices")
+        message = choices[0].get("message") or {}
+        usage = body.get("usage") or {}
+        return LLMResponse(
+            content=str(message.get("content") or ""),
+            model=str(body.get("model") or self._config.model),
+            usage={key: int(value) for key, value in usage.items() if isinstance(value, (int, float))},
+            finish_reason=str(choices[0].get("finish_reason") or ""),
+        )
