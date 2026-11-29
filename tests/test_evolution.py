@@ -14,11 +14,11 @@ from toolixa_core.autonomous.evolution import (
     SkillCreator,
     WebCache,
     WebLearner,
+    fetch_with_retry,
     format_tokens,
     token_run_limit,
     validate_skill_code,
 )
-from toolixa_core.autonomous.evolution import fetch_with_retry
 from toolixa_core.autonomous.llm import backoff_seconds
 from toolixa_core.autonomous.memory import SessionMemory
 
