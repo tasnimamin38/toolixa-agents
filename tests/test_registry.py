@@ -14,7 +14,5 @@ def test_orchestrator_registry_covers_all_agents() -> None:
 
 
 def test_registry_ids_match_directories() -> None:
-    for directory in SIBLINGS.values():
-        suffix = directory.split("-", 1)[1]
-        assert directory.startswith(("0", "1", "2", "3", "4"))
-        assert suffix and "-" not in suffix
+    for agent_id, directory in SIBLINGS.items():
+        assert directory.split("-", 1)[1] == agent_id
