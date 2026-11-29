@@ -139,6 +139,11 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 - Every run writes a JSON trace (goal, plan, steps) under `.toolixa/traces/<agent_id>/<request_id>.json`.
 - The shared CLI accepts `--status` for an operations snapshot; `scripts/system_health.py` (also a CI gate) verifies repository and workspace integrity end to end.
 
+## Providers and plugins (v0.5)
+
+- `toolixa_core.autonomous.llm` is now provider-agnostic: OpenAI-compatible, native Anthropic Messages and native Gemini generateContent adapters share one `chat()` interface, with automatic provider detection from the base URL or explicit `TOOLIXA_LLM_PROVIDER`, per-provider API-key fallbacks (`ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` / `GEMINI_API_KEY`) and OpenRouter headers.
+- `toolixa_core.autonomous.plugins` adds a connector plugin system: `.toolixa/plugins/<name>.py` + manifest, sandboxed by `validate_skill_code`, loaded into every agent at build time (`plugin_install` / `plugin_list` / `plugin_remove` tools); broken plugins are skipped and reported through load errors instead of breaking the fleet.
+
 ## Safety model
 
 - Deny by default: capabilities never auto-grant permissions; permissions are declared

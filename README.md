@@ -232,6 +232,36 @@ python -m pip install "pytest>=8,<9" "ruff>=0.8,<1"
 python -m pytest -q
 ```
 
+## Providers and plugins
+
+### Any provider, any model
+
+The runtime speaks three wire formats and reaches every major provider through one configuration surface:
+
+- `openai` (default): OpenAI, OpenRouter, Groq, Together, Mistral, DeepSeek, Fireworks, vLLM, Ollama, LM Studio, llama.cpp and every other OpenAI-compatible endpoint. On OpenRouter, dedicated headers are sent automatically.
+- `anthropic`: the native Anthropic Messages API (system extraction, input/output token mapping).
+- `google`: the native Gemini `generateContent` API (systemInstruction, responseMimeType JSON mode, usageMetadata mapping).
+
+Selection is automatic from the base URL (`anthropic` or `googleapis` substrings) or explicit via `TOOLIXA_LLM_PROVIDER`. Default base URLs per provider are built in, so pointing the fleet at Anthropic or Gemini is two environment variables:
+
+```bash
+# OpenRouter (any of 300+ models)
+export TOOLIXA_LLM_API_KEY="..." && export TOOLIXA_LLM_BASE_URL=https://openrouter.ai/api/v1
+export TOOLIXA_LLM_MODEL=openai/gpt-4o-mini
+
+# Anthropic
+export TOOLIXA_LLM_PROVIDER=anthropic && export TOOLIXA_LLM_API_KEY="..."   # or ANTHROPIC_API_KEY
+export TOOLIXA_LLM_MODEL=claude-sonnet-4-5
+
+# Google Gemini
+export TOOLIXA_LLM_PROVIDER=google && export TOOLIXA_LLM_API_KEY="..."      # or GEMINI_API_KEY
+export TOOLIXA_LLM_MODEL=gemini-2.0-flash
+```
+
+### Connector plugins
+
+`.toolixa/plugins/` holds sandboxed connector plugins installable by any agent (`plugin_install`, `plugin_list`, `plugin_remove`). A plugin is a Python module defining `register()` that returns tool descriptors; the manager wraps them into real tools and loads them into every agent in the workspace at build time. Plugin code passes the same AST safety validator as agent-created skills (standard-library allowlist, no eval/exec/process/network primitives), a broken plugin is skipped with a recorded load error instead of breaking the fleet, and manifests carry author, version and SHA-256.
+
 ## Configuration reference
 
 | Variable | Purpose |
