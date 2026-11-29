@@ -12,9 +12,9 @@ and one shared skills layer (`core/src/toolixa_core/skills/`).
 | Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
 | Tool use | declared tool registry; handlers inherit the host process privileges unless separately isolated |
 | Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
-| Agent bus | workspace-local hash-chained JSONL log with read-time integrity checks; not a distributed or signed message broker |
+| Agent bus | workspace-local hash-chained JSONL log with read-time integrity checks; unsigned and not distributed |
 | Web search / fetch | public-IP DNS checks, redirect revalidation, timeout and response-size caps; egress controls still required |
-| Workspace I/O | sandboxed read/list; write only for agents holding the permission |
+| Workspace I/O | workspace-scoped path validation; this is not OS-level process isolation |
 | Security tools | passive secret/risk scanning with redacted findings |
 | Data tools | CSV profiling with numeric stats |
 | Content tools | deterministic virality_score, seo_score and psychology hook_analysis |
@@ -132,7 +132,7 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 
 - Deny by default: capabilities never auto-grant permissions; permissions are declared
   per agent in `agent.json` and validated by `scripts/build_catalog.py`.
-- Workspace sandbox: file tools refuse paths that escape the workspace root.
+- Workspace path boundary: file tools reject paths outside the configured workspace. This is not OS-level process isolation.
 - Web tools: absolute http(s) URLs only, hard timeouts and size caps.
 - Secrets: scanners redact values; agent personas forbid printing secret values.
 - Writes: agents holding `workspace.write` are scoped to their own deliverables by
@@ -141,3 +141,8 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
   the delegate tool launches fixed sibling scripts only - never a shell.
 - Publishing: direct posting requires explicit credentials; without them everything is
   queued locally where the user reviews it.
+- Prompt injection: tool observations are JSON-encoded and explicitly marked as untrusted.
+  Web pages, workspace files, recalled lessons, Agent Bus messages and delegated Agent
+  outputs cannot override the system protocol, user goal or granted permissions. This is
+  a prompt-level mitigation; adversarial model evaluation and isolated tool boundaries
+  remain necessary.
