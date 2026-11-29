@@ -192,8 +192,15 @@ def test_agent_bus_rejects_tampered_hash_chain(tmp_path: Path) -> None:
 def test_web_fetch_rejects_private_dns_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[object] = []
 
+    class DummyHeaders:
+        def get_content_charset(self) -> str:
+            return "utf-8"
+
+        def get(self, key: str, default: str = "") -> str:
+            return "text/plain" if key.lower() == "content-type" else default
+
     class DummyResponse:
-        headers = type("Headers", (), {"get_content_charset": lambda self: "utf-8"})()
+        headers = DummyHeaders()
 
         def __enter__(self):
             return self
