@@ -34,7 +34,7 @@ def build(workspace: Path) -> AutonomousAgent:
         workspace=workspace,
         memory=memory,
         fallback=lambda goal, context: fallback_result(
-            "Deterministic fallback: release notes drafting requires an LLM (set TOOLIXA_LLM_API_KEY for full autonomous behaviour)."
+            "Deterministic fallback: release notes drafting requires an LLM (set TOOLIXA_LLM_API_KEY)."
         ),
     )
 

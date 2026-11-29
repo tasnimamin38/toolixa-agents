@@ -7,7 +7,10 @@ from pathlib import Path
 from toolixa_core.autonomous import AutonomousAgent, run_cli
 from toolixa_core.autonomous import tools as toolkit
 from toolixa_core.autonomous.memory import SessionMemory
+from toolixa_core.autonomous.orchestrator import delegate_tool
 from toolixa_core.autonomous.skills import fallback_result
+
+AGENTS_ROOT = Path(__file__).resolve().parents[2] / "agents"
 
 PERSONA = """\
 You are Foreman, an autonomous project-management agent.
@@ -28,7 +31,7 @@ def build(workspace: Path) -> AutonomousAgent:
         persona=PERSONA,
         tools=[
             *toolkit.builtin_tools(workspace),
-            toolkit.delegate_tool(workspace),
+            delegate_tool(AGENTS_ROOT, workspace),
             toolkit.memory_search_tool(memory),
         ],
         workspace=workspace,
