@@ -153,6 +153,17 @@ Every agent ships with a self-evolution layer (`core/src/toolixa_core/autonomous
 
 The runtime also auto-learns: `AutonomousAgent.run()` records telemetry, distils a lesson and broadcasts it to the bus on every successful run, including the deterministic fallback path.
 
+Integrity and resilience (v0.4):
+
+- Skill lifecycle: skills are versioned; `skill_update` archives the previous version under `.toolixa/skills/history/` with a changelog, `skill_history` shows every version, and `skill_export` / `skill_import` move skills between agents and workspaces as portable bundles.
+- Skill sandbox: created skills pass an AST-level validator (allowlisted standard-library imports only; eval, exec, os, subprocess, socket, dunder access and similar constructs are rejected).
+- Experience quality: identical lessons are deduplicated, and both the lesson ledger and the agent bus are tamper-evident and verifiable (`SelfLearner.verify_chain`, `AgentBus.verify_chain`).
+- Web learning cache: fetched pages are cached with a TTL under `.toolixa/cache/web`, so repeated learning is fast and rate-limit friendly.
+- LLM resilience: the chat client retries transient failures (429/5xx) with exponential backoff and honours `Retry-After`.
+- Cost and budget control: telemetry includes a configurable cost estimate (`TOOLIXA_PRICE_INPUT_PER_M` / `TOOLIXA_PRICE_OUTPUT_PER_M`), and `TOOLIXA_MAX_RUN_TOKENS` flags any run that exceeds a token ceiling.
+- Run traces: every run persists its plan, steps and observations under `.toolixa/traces/<agent_id>/` for post-hoc analysis.
+- Operations: any agent CLI accepts `--status` to print the agent's evolution level, lifetime telemetry and installed skills; `python scripts/system_health.py` verifies the catalog, manifests, bus and lessons chains, telemetry records and skill safety, and runs as part of CI.
+
 ## Shared skills layer
 
 Injected by the runtime into every agent's system prompt (`core/src/toolixa_core/skills`):
@@ -192,8 +203,9 @@ Every push runs the full gate (see `.github/workflows/ci.yml`):
 1. `python -m compileall` over core, agents, scripts and tests
 2. `ruff check` (lint)
 3. Catalog validation: manifests, permission allowlist, docs and entrypoints
-4. Full pytest suite, including an import-and-build test over all 40 agents
-5. Dependency security audit workflow
+4. System health check: catalog/manifest integrity, agent-bus and lessons chain verification, telemetry parsing, skill safety
+5. Full pytest suite, including an import-and-build test over all 40 agents
+6. Dependency security audit workflow
 
 Failures on the main branch open a diagnostics issue with the exact tool output.
 

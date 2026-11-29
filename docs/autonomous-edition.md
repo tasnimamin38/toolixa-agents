@@ -128,6 +128,17 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 ### Evolution level
 - `evolution_status()` reports lessons, created skills and `evolution_level = 1 + isqrt(lessons + 5 * skills_created)`, a deterministic growth metric per agent.
 
+## Resilience and integrity (v0.4)
+
+- `LLMClient._post` retries transient failures (HTTP 429/5xx, network errors) up to three times with exponential backoff (`backoff_seconds`), honouring a server `Retry-After` header when present.
+- Created skills pass `validate_skill_code`: an AST walk that allows only a standard-library import allowlist and rejects eval/exec/compile, file/process/network entry points, and dunder access.
+- Skills are versioned: `SkillCreator.update` archives the previous source under `.toolixa/skills/history/<name>.v<n>.py` with a changelog; `skill_history` lists versions; `skill_export` / `skill_import` move bundles between workspaces.
+- Lessons are deduplicated by normalised-content SHA-256 and both ledgers (bus and lessons) expose `verify_chain()` tamper detection.
+- `WebCache` caches fetched pages under `.toolixa/cache/web` with a configurable TTL (default one hour).
+- Telemetry reports include `estimated_cost_usd` from `TOOLIXA_PRICE_INPUT_PER_M` / `TOOLIXA_PRICE_OUTPUT_PER_M`; `TOOLIXA_MAX_RUN_TOKENS` adds a `token_budget_warning` to any run over the ceiling.
+- Every run writes a JSON trace (goal, plan, steps) under `.toolixa/traces/<agent_id>/<request_id>.json`.
+- The shared CLI accepts `--status` for an operations snapshot; `scripts/system_health.py` (also a CI gate) verifies repository and workspace integrity end to end.
+
 ## Safety model
 
 - Deny by default: capabilities never auto-grant permissions; permissions are declared
