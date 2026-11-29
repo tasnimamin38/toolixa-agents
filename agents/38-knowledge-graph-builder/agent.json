@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "knowledge-graph-builder",
+  "name": "Knowledge Graph Builder",
+  "version": "0.2.0",
+  "category": "knowledge",
+  "description": "Autonomous knowledge-graph agent: deterministic entity and co-occurrence extraction, weighted JSON graphs and Mermaid concept maps from workspace documents.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "entity_extraction",
+    "graph_building",
+    "mermaid_rendering",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/38-knowledge-graph-builder",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

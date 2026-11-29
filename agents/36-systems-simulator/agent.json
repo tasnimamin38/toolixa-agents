@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "systems-simulator",
+  "name": "Systems Simulator",
+  "version": "0.2.0",
+  "category": "science",
+  "description": "Autonomous simulation agent: seeded Monte Carlo GBM and SIR epidemic models with percentile reporting, reproducible seeds and explicit model limitations.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "monte_carlo",
+    "epidemic_modeling",
+    "reproducible_seeds",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/36-systems-simulator",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

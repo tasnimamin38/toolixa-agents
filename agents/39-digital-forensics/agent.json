@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "digital-forensics",
+  "name": "Digital Forensics",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous forensics agent: log timeline reconstruction, IOC extraction (IPs, URLs, hashes), failed-login summaries and evidence-backed incident reports.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "timeline_reconstruction",
+    "ioc_extraction",
+    "evidence_reporting",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "security.scan.passive",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/39-digital-forensics",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "game-developer",
+  "name": "Game Developer",
+  "version": "0.2.0",
+  "category": "development",
+  "description": "Autonomous game-development agent: runnable standard-library game scaffolds, deterministic combat balance math (time-to-kill, fairness) and syntax-verified game code.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "game_scaffolds",
+    "balance_math",
+    "code_generation",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/37-game-developer",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

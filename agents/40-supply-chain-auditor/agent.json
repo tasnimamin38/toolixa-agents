@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "supply-chain-auditor",
+  "name": "Supply Chain Auditor",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous supply-chain agent: dependency manifest audits (unpinned versions, typo-squat heuristics) and CycloneDX-style SBOM generation with remediation guidance.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "dependency_audit",
+    "typosquat_detection",
+    "sbom_generation",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "security.scan.passive",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/40-supply-chain-auditor",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
