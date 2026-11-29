@@ -9,14 +9,16 @@ Every agent in this repository now runs on the same autonomous runtime in
 |---|---|
 | LLM reasoning loop | think -> act -> observe -> answer, up to 25 steps per run |
 | Deep-thinking planner | decomposes a complex goal into 1-7 ordered steps before acting |
+| Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
 | Tool use | sandboxed registry; agents may only call declared tools |
+| Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
 | Web search | DuckDuckGo HTML endpoint (best effort, graceful on blocking) |
 | Web fetch | http(s) GET with timeout, size caps and HTML cleaning |
 | Workspace I/O | sandboxed read/list; write only for agents with the permission |
 | Security tools | passive secret/risk scanning with redacted findings |
 | Data tools | CSV profiling with numeric stats |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | max steps, max tool calls, wall-clock bound from `ExecutionBudget` |
+| Budget enforcement | max steps, max tool calls and wall-clock bounds from `ExecutionBudget` |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
@@ -43,15 +45,15 @@ python agents/09-research-scout/main.py \
 
 Options: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`,
 `--workspace <dir>`. Output is a single JSON object: status, mode, answer, plan,
-step-by-step trace, usage, timing.
+self-critique, step-by-step trace, usage, timing.
 
-## The 16 agents
+## The 20 agents
 
 | # | Agent | Focus |
 |---|---|---|
 | 01 | Dev Copilot | code workspace analysis (read-only) |
 | 02 | Aegis Security | defensive secret/risk scanning (redacted) |
-| 03 | Task Orchestrator | goal decomposition and dependency ordering |
+| 03 | Task Orchestrator | goal decomposition, dependency ordering, delegation |
 | 04 | RAG Chatbot | local document Q&A with line citations |
 | 05 | Content Maestro | researched content briefs and drafts |
 | 06 | Web Scraper | structured page extraction |
@@ -65,6 +67,10 @@ step-by-step trace, usage, timing.
 | 14 | Mail Weaver | professional correspondence |
 | 15 | SQL Sage | SQL writing and safety review |
 | 16 | Learning Coach | study plans and first-principles teaching |
+| 17 | Project Manager | milestones, risk registers, status reports |
+| 18 | API Integrator | spec-based request design and integration code |
+| 19 | Diagram Architect | Mermaid diagrams from code and docs |
+| 20 | Release Manager | changelogs, release notes, rollback plans |
 
 ## Safety model
 
@@ -73,5 +79,8 @@ step-by-step trace, usage, timing.
 - Workspace sandbox: file tools refuse paths that escape the workspace root.
 - Web tools: absolute http(s) URLs only, hard timeouts and size caps.
 - Secrets: scanners redact values; agent personas forbid printing secret values.
-- Writes: only `doc-scribe`, `test-smith` and `meeting-minutes` hold
-  `workspace.write`, and their personas scope writes to documentation/tests/minutes.
+- Writes: only `doc-scribe`, `test-smith`, `meeting-minutes`, `api-integrator`,
+  `diagram-architect` and `release-manager` hold `workspace.write`, and their personas
+  scope writes to their own deliverables.
+- Delegation: only `task-orchestrator` and `project-manager` hold `process.execute`,
+  and the delegate tool launches fixed sibling scripts only - never a shell.

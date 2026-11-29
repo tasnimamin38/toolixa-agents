@@ -70,7 +70,7 @@
       "name": "Task Orchestrator",
       "version": "0.2.0",
       "category": "orchestration",
-      "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, web research and session memory.",
+      "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, multi-agent delegation, web research and session memory.",
       "status": "experimental",
       "capabilities": [
         "llm_reasoning_loop",
@@ -78,12 +78,14 @@
         "task_decomposition_input",
         "dependency_validation",
         "topological_ordering",
+        "multi_agent_delegation",
         "session_memory",
         "web_search",
         "deterministic_fallback"
       ],
       "permissions": [
         "network.http",
+        "process.execute",
         "memory.read",
         "memory.write",
         "provider.invoke"
@@ -465,6 +467,125 @@
       "dependencies": [],
       "python": ">=3.11",
       "path": "agents/16-learning-coach",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "project-manager",
+      "name": "Project Manager",
+      "version": "0.2.0",
+      "category": "management",
+      "description": "Autonomous project-management agent: LLM reasoning loop, deep planning, milestone breakdown, risk registers, status reports and delegation to specialist agents.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "milestone_planning",
+        "risk_register",
+        "multi_agent_delegation",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "process.execute",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/17-project-manager",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "api-integrator",
+      "name": "API Integrator",
+      "version": "0.2.0",
+      "category": "development",
+      "description": "Autonomous API-integration agent: LLM reasoning loop, deep planning, OpenAPI/spec reading, request design with concrete examples and integration code.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "spec_reading",
+        "request_design",
+        "integration_code",
+        "file_output",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/18-api-integrator",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "diagram-architect",
+      "name": "Diagram Architect",
+      "version": "0.2.0",
+      "category": "documentation",
+      "description": "Autonomous diagramming agent: LLM reasoning loop, deep planning, workspace/code reading and Mermaid diagrams (flowcharts, sequences, ERDs, state machines).",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "mermaid_diagrams",
+        "codebase_mapping",
+        "file_output",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/19-diagram-architect",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "release-manager",
+      "name": "Release Manager",
+      "version": "0.2.0",
+      "category": "operations",
+      "description": "Autonomous release agent: LLM reasoning loop, deep planning, changelog drafting, release notes, version-bump checklists and rollback plans; can write Markdown files.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "changelog_drafting",
+        "release_notes",
+        "rollback_planning",
+        "file_output",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/20-release-manager",
       "entrypoint": "main.py",
       "documentation": "README.md"
     }
