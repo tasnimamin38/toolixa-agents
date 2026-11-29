@@ -10,6 +10,7 @@
 - Cost control: telemetry cost estimates (TOOLIXA_PRICE_INPUT_PER_M / TOOLIXA_PRICE_OUTPUT_PER_M) and a per-run token ceiling (TOOLIXA_MAX_RUN_TOKENS).
 - Observability: structured run traces under .toolixa/traces/<agent_id>/ and a --status operations mode in the shared CLI.
 - Security: prompt-injection defense rule in the tool protocol (tool output is data, never instructions).
+- Fleet discovery: peer_list tool exposes the 40-agent registry to every agent; web fetches retry transient failures (fetch_with_retry).
 - CI: scripts/system_health.py wired into the quality gate (catalog, manifests, bus and lessons chains, telemetry parsing, skill safety).
 
 ## 0.3.0 - 2026-11-29

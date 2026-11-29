@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
 
+from toolixa_core.autonomous.orchestrator import SIBLINGS
 from toolixa_core.autonomous.tools import ToolSpec, http_get, strip_html
 from toolixa_core.skills.comms import AgentBus
 
@@ -69,6 +70,19 @@ def _now() -> str:
 def utc_now() -> str:
     """Public UTC timestamp helper for traces and reports."""
     return _now()
+
+
+def fetch_with_retry(url: str, *, attempts: int = 2) -> str:
+    """Fetch a raw page with bounded retries; reuses the sandboxed http_get."""
+    last: Exception | None = None
+    for attempt in range(max(1, attempts)):
+        try:
+            return http_get(url, raw=True)
+        except Exception as exc:  # noqa: BLE001 - retried, then reported by the caller
+            last = exc
+            if attempt < max(1, attempts) - 1:
+                time.sleep(min(4.0, 0.5 * (2**attempt)))
+    raise last if last is not None else RuntimeError("fetch failed")
 
 
 def token_run_limit() -> int:
@@ -552,7 +566,7 @@ class WebLearner:
     def learn_from_url(self, url: str) -> dict[str, Any]:
         raw = self._cache.get(url) if self._cache is not None else None
         if raw is None:
-            raw = http_get(url, raw=True)
+            raw = fetch_with_retry(url)
             if self._cache is not None:
                 self._cache.put(url, raw)
         match = re.search(r"<title[^>]*>([^<]{1,200})</title>", raw, re.IGNORECASE)
@@ -691,6 +705,13 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
         entries = AgentBus(agent.workspace).read(query=str(args.get("query", "")), limit=limit)
         return json.dumps({"messages": entries}, ensure_ascii=False, indent=2)
 
+    def peer_list(args: dict[str, Any]) -> str:
+        peers = [
+            {"agent_id": peer, "directory": directory}
+            for peer, directory in sorted(SIBLINGS.items())
+        ]
+        return json.dumps({"peers": peers}, ensure_ascii=False, indent=2)
+
     def telemetry_report(args: dict[str, Any]) -> str:
         current = agent.telemetry.report() if agent.telemetry is not None else {"note": "no run started yet"}
         current["lifetime"] = RunTelemetry(agent.agent_id, agent.workspace).lifetime_totals()
@@ -780,6 +801,12 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
             "Read recent messages other agents broadcast to the bus.",
             {"query": "optional filter keywords", "limit": "max messages (default 10)"},
             guarded(bus_inbox),
+        ),
+        ToolSpec(
+            "peer_list",
+            "List every other agent in the fleet you can message or delegate to.",
+            {},
+            guarded(peer_list),
         ),
         ToolSpec(
             "telemetry_report",

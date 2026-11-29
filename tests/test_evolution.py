@@ -18,6 +18,7 @@ from toolixa_core.autonomous.evolution import (
     token_run_limit,
     validate_skill_code,
 )
+from toolixa_core.autonomous.evolution import fetch_with_retry
 from toolixa_core.autonomous.llm import backoff_seconds
 from toolixa_core.autonomous.memory import SessionMemory
 
@@ -232,6 +233,7 @@ def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
         "learn_from_web",
         "bus_send",
         "bus_inbox",
+        "peer_list",
         "telemetry_report",
     }
     names = {tool.name for tool in [agent.registry.get(name) for name in expected] if tool is not None}
@@ -268,3 +270,8 @@ def test_skill_export_import_roundtrip(tmp_path: Path) -> None:
     assert module.double(3) == 6
     with pytest.raises(ValueError):
         creator_b.import_bundle({"code": "x = 1\n"})
+
+
+def test_fetch_with_retry_rejects_bad_scheme() -> None:
+    with pytest.raises(ValueError):
+        fetch_with_retry("ftp://example.com/file", attempts=1)
