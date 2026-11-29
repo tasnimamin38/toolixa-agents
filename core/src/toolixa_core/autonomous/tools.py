@@ -7,9 +7,9 @@ import html as html_module
 import os
 import re
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote_plus, urlparse
 
