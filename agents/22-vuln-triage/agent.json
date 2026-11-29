@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "vuln-triage",
+  "name": "Vuln Triage",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous vulnerability-triage agent: LLM reasoning loop, deep planning, dependency/config reading, passive secret/risk scanning and severity-ranked triage reports.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "dependency_review",
+    "passive_secret_scan",
+    "severity_triage",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "security.scan.passive",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/22-vuln-triage",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

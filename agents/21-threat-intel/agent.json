@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "threat-intel",
+  "name": "Threat Intel",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous threat-intelligence agent: LLM reasoning loop, deep planning, multi-source web research on threats and CVEs, MITRE ATT&CK mapping, bus-shared intel briefs.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "threat_research",
+    "mitre_mapping",
+    "source_citation",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/21-threat-intel",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

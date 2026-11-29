@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "incident-responder",
+  "name": "Incident Responder",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous defensive incident-response agent: LLM reasoning loop, deep planning, log triage, timeline reconstruction, IR playbooks and containment guidance.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "log_triage",
+    "timeline_reconstruction",
+    "ir_playbooks",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "security.scan.passive",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/23-incident-responder",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "compliance-auditor",
+  "name": "Compliance Auditor",
+  "version": "0.2.0",
+  "category": "security",
+  "description": "Autonomous compliance-audit agent: LLM reasoning loop, deep planning, OWASP/CIS-aligned checks over workspace configs and code, gap reports with remediation plans.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "owasp_mapping",
+    "cis_hardening_checks",
+    "gap_reporting",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "security.scan.passive",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/24-compliance-auditor",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
