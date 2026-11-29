@@ -86,12 +86,28 @@ def check_workspace(workspace: Path) -> list[str]:
     return problems
 
 
+def print_summary(workspace: Path) -> None:
+    from toolixa_core.autonomous.evolution import RunTelemetry  # noqa: E402 - local import keeps startup lean
+
+    telemetry_dir = workspace / ".toolixa" / "telemetry"
+    paths = sorted(telemetry_dir.glob("*.jsonl")) if telemetry_dir.is_dir() else []
+    if not paths:
+        print("no telemetry recorded yet")
+        return
+    for path in paths:
+        totals = RunTelemetry(path.stem, workspace).lifetime_totals()
+        print(f"{path.stem}: {totals['runs']} runs, {totals['lifetime_tokens_human']}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Toolixa system health check.")
     parser.add_argument("--workspace", default=None, help="workspace to verify (default: isolated temp dir)")
     parser.add_argument("--repo", default=str(ROOT), help="repository root (default: script parent)")
+    parser.add_argument("--summary", action="store_true", help="print a per-agent lifetime telemetry summary")
     args = parser.parse_args()
     workspace = Path(args.workspace).resolve() if args.workspace else Path(tempfile.mkdtemp(prefix="toolixa-health-"))
+    if args.summary:
+        print_summary(workspace)
     problems = check_repo(Path(args.repo).resolve()) + check_workspace(workspace)
     if problems:
         print("SYSTEM HEALTH: FAIL")

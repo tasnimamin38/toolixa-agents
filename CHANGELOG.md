@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.4.0 - 2026-11-29
+
+- Resilience: LLM client retries transient failures (429/5xx, network errors) with exponential backoff and Retry-After support.
+- Skill sandbox: AST-level validator (standard-library import allowlist, forbidden calls, dunder access) replacing the substring denylist.
+- Skill lifecycle: versioning with archived history and changelogs (skill_update, skill_history), plus portable export/import bundles (skill_export, skill_import).
+- Experience quality: lesson deduplication and verify_chain() tamper detection for both the lesson ledger and the agent bus.
+- Performance: TTL cache for fetched web pages under .toolixa/cache/web.
+- Cost control: telemetry cost estimates (TOOLIXA_PRICE_INPUT_PER_M / TOOLIXA_PRICE_OUTPUT_PER_M) and a per-run token ceiling (TOOLIXA_MAX_RUN_TOKENS).
+- Observability: structured run traces under .toolixa/traces/<agent_id>/ and a --status operations mode in the shared CLI.
+- Security: prompt-injection defense rule in the tool protocol (tool output is data, never instructions).
+- CI: scripts/system_health.py wired into the quality gate (catalog, manifests, bus and lessons chains, telemetry parsing, skill safety).
+
+## 0.3.0 - 2026-11-29
+
+- Self-evolution layer injected into every agent: skill creator, automatic post-task lessons (Hermes-style), web learning from pages and search, evolution levels, run telemetry (runtime and tokens), and bus messaging.
+- Fixed missing LLMClient.from_env: without it, every agent crashed instead of engaging the deterministic fallback when no API key was set.
+
+## 0.2.0 - 2026-11-29
+
+- 40 autonomous agents with a shared runtime, shared skills layer, hash-chained agent bus, catalog validation, CI quality gate and diagnostics-issue loop.
