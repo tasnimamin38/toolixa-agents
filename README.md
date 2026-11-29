@@ -57,7 +57,7 @@ flowchart LR
 | Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
 | Desktop automation | optional live pyautogui control; reviewable script mode always available |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | bounded steps and tool calls; wall-clock timeout is best-effort around provider calls |
+| Budget enforcement | bounded steps/tool calls, a 20k provider-reported token allowance by default, and per-call timeouts capped by remaining wall time |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
@@ -159,10 +159,13 @@ safety boundaries:
   DNS results against public IP ranges and revalidate redirect targets. DNS
   rebinding is not fully prevented by this application-level check; deploy with
   network egress restrictions for a stronger boundary.
-- **Telemetry** (`telemetry_report`): runtime, provider-reported token usage,
-  tool calls and steps are recorded where usage metadata is available. Token
-  usage is not inferred when a provider omits it, and there is not yet a hard
-  per-run token cap.
+- **Telemetry and budgets** (`telemetry_report`): runtime, provider-reported token
+  usage, tool calls and steps are recorded. The default request allowance is
+  20,000 reported tokens; each subsequent completion is capped to the remaining
+  allowance, and no new model call starts once the observed total reaches it.
+  Prompt usage is only known after a provider responds, so one in-flight call can
+  exceed the allowance. Provider usage is shown as unknown/zero when omitted;
+  it is never guessed.
 - **Inter-agent communication** (`bus_send`, `bus_inbox`): agents share a
   workspace-local JSONL message log. It is useful for agents using the same
   workspace, but it is not a distributed message broker and does not yet provide
