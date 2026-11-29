@@ -37,9 +37,11 @@ class LLMConfig:
         if not endpoint.hostname or endpoint.username is not None or endpoint.password is not None:
             raise LLMError("TOOLIXA_LLM_BASE_URL must be an absolute URL without embedded credentials.")
         try:
-            endpoint.port
+            port = endpoint.port
         except ValueError as exc:
             raise LLMError("TOOLIXA_LLM_BASE_URL has an invalid port.") from exc
+        if port is not None and not 1 <= port <= 65535:
+            raise LLMError("TOOLIXA_LLM_BASE_URL has an invalid port.")
         try:
             loopback = ipaddress.ip_address(endpoint.hostname).is_loopback
         except ValueError:
