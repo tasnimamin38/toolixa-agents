@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.evolution import (
     RunTelemetry,
     SelfLearner,
@@ -23,6 +22,7 @@ from toolixa_core.autonomous.evolution import (
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
+from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.tools import ToolRegistry, ToolSpec
 from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.skills import shared_skill_prompt

@@ -15,7 +15,6 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from toolixa_core.autonomous.orchestrator import SIBLINGS
-from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.tools import ToolSpec, http_get, strip_html
 from toolixa_core.skills.comms import AgentBus
 
