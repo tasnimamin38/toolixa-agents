@@ -5,17 +5,27 @@
     {
       "id": "dev-copilot",
       "name": "Dev Copilot",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "development",
-      "description": "Read-only Python workspace inventory and syntax analysis; never edits files or runs code.",
+      "description": "Autonomous read-only code workspace analyst: LLM reasoning loop, deep planning, web search, session memory and Python syntax tooling.",
       "status": "experimental",
       "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "tool_use",
         "workspace_inventory",
         "python_syntax_check",
-        "read_only_analysis"
+        "session_memory",
+        "web_search",
+        "web_fetch",
+        "deterministic_fallback"
       ],
       "permissions": [
-        "workspace.read"
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
       ],
       "dependencies": [],
       "python": ">=3.11",
@@ -26,18 +36,28 @@
     {
       "id": "aegis-security",
       "name": "Aegis Security",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "security",
-      "description": "Local passive source inspection for potential hard-coded secrets and risky Python patterns.",
+      "description": "Autonomous defensive security analyst: LLM reasoning loop, deep planning, passive secret/risk scanning with redacted findings, web search and session memory.",
       "status": "experimental",
       "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "tool_use",
         "passive_secret_pattern_scan",
         "python_risk_pattern_scan",
-        "redacted_findings"
+        "redacted_findings",
+        "session_memory",
+        "web_search",
+        "deterministic_fallback"
       ],
       "permissions": [
         "workspace.read",
-        "security.scan.passive"
+        "security.scan.passive",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
       ],
       "dependencies": [],
       "python": ">=3.11",
@@ -48,16 +68,26 @@
     {
       "id": "task-orchestrator",
       "name": "Task Orchestrator",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "orchestration",
-      "description": "Validates task dependencies and returns a deterministic execution order without launching sub-agents.",
+      "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, web research and session memory.",
       "status": "experimental",
       "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
         "task_decomposition_input",
         "dependency_validation",
-        "topological_ordering"
+        "topological_ordering",
+        "session_memory",
+        "web_search",
+        "deterministic_fallback"
       ],
-      "permissions": [],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
       "dependencies": [],
       "python": ">=3.11",
       "path": "agents/03-task-orchestrator",
@@ -67,17 +97,26 @@
     {
       "id": "rag-chatbot",
       "name": "RAG Chatbot",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "knowledge",
-      "description": "Indexes local Markdown and text documents and retrieves passages with exact source line ranges.",
+      "description": "Autonomous local-knowledge assistant: LLM reasoning loop, deep planning, document retrieval with source line citations, session memory and web clarification.",
       "status": "experimental",
       "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
         "local_text_ingestion",
         "keyword_retrieval",
-        "source_line_citations"
+        "source_line_citations",
+        "session_memory",
+        "web_search",
+        "deterministic_fallback"
       ],
       "permissions": [
-        "workspace.read"
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
       ],
       "dependencies": [],
       "python": ">=3.11",
@@ -88,16 +127,26 @@
     {
       "id": "content-maestro",
       "name": "Content Maestro",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "content",
-      "description": "Creates structured editorial briefs with research questions and fact-check requirements, without fabricating research.",
+      "description": "Autonomous editorial strategist: LLM reasoning loop, deep planning, web research, publication-ready briefs, outlines and drafts with fact-check checklists.",
       "status": "experimental",
       "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
         "content_brief",
         "editorial_outline",
-        "fact_check_checklist"
+        "fact_check_checklist",
+        "web_research",
+        "session_memory",
+        "deterministic_fallback"
       ],
-      "permissions": [],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
       "dependencies": [],
       "python": ">=3.11",
       "path": "agents/05-content-maestro",
@@ -107,23 +156,315 @@
     {
       "id": "web-scraper",
       "name": "Web Scraper",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "category": "web",
-      "description": "Extracts title, metadata, headings, and safe HTTP(S) or relative links from a supplied local HTML file.",
+      "description": "Autonomous web-extraction agent: LLM reasoning loop, deep planning, page fetching, text/link extraction and structured output with session memory.",
       "status": "experimental",
       "capabilities": [
-        "local_html_parsing",
+        "llm_reasoning_loop",
+        "deep_planning",
+        "page_fetching",
         "metadata_extraction",
-        "link_extraction"
+        "link_extraction",
+        "structured_output",
+        "session_memory",
+        "deterministic_fallback"
       ],
       "permissions": [
-        "workspace.read"
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
       ],
-      "dependencies": [
-        "beautifulsoup4>=4.12,<5"
-      ],
+      "dependencies": [],
       "python": ">=3.11",
       "path": "agents/06-web-scraper",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "code-reviewer",
+      "name": "Code Reviewer",
+      "version": "0.2.0",
+      "category": "development",
+      "description": "Autonomous senior code reviewer: LLM reasoning loop, deep planning, workspace and syntax inspection, secret scanning and structured review reports.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "structured_code_review",
+        "python_syntax_check",
+        "secret_scan",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/07-code-reviewer",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "data-analyst",
+      "name": "Data Analyst",
+      "version": "0.2.0",
+      "category": "data",
+      "description": "Autonomous data-analysis agent: LLM reasoning loop, deep planning, CSV profiling, workspace inspection and evidence-based analysis with session memory.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "csv_profiling",
+        "evidence_based_analysis",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/08-data-analyst",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "research-scout",
+      "name": "Research Scout",
+      "version": "0.2.0",
+      "category": "research",
+      "description": "Autonomous research agent: LLM reasoning loop, deep planning, multi-source web investigation with URLs, uncertainty tracking and session memory.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "multi_source_research",
+        "source_citation",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/09-research-scout",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "doc-scribe",
+      "name": "Doc Scribe",
+      "version": "0.2.0",
+      "category": "documentation",
+      "description": "Autonomous documentation engineer: LLM reasoning loop, deep planning, codebase reading and scoped documentation writing.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "documentation_writing",
+        "api_reference",
+        "file_output",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/10-doc-scribe",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "test-smith",
+      "name": "Test Smith",
+      "version": "0.2.0",
+      "category": "testing",
+      "description": "Autonomous test engineer: LLM reasoning loop, deep planning, module reading, pytest-style unit test design and scoped test-file writing.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "unit_test_design",
+        "edge_case_coverage",
+        "test_file_output",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/11-test-smith",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "polyglot-translator",
+      "name": "Polyglot Translator",
+      "version": "0.2.0",
+      "category": "localisation",
+      "description": "Autonomous translation and localisation agent: LLM reasoning loop, meaning-preserving translation, glossary memory and ambiguity flagging.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "meaning_preserving_translation",
+        "ambiguity_flagging",
+        "glossary_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/12-polyglot-translator",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "meeting-minutes",
+      "name": "Minutes Master",
+      "version": "0.2.0",
+      "category": "productivity",
+      "description": "Autonomous meeting-notes agent: LLM reasoning loop, structured minutes with decisions, owners, deadlines and action items; can write Markdown files.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "meeting_summarisation",
+        "action_item_extraction",
+        "file_output",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/13-meeting-minutes",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "email-drafter",
+      "name": "Mail Weaver",
+      "version": "0.2.0",
+      "category": "communication",
+      "description": "Autonomous professional-correspondence agent: LLM reasoning loop, tone-matched email drafting with subject options and clear calls to action.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "tone_matching",
+        "subject_line_options",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/14-email-drafter",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "sql-sage",
+      "name": "SQL Sage",
+      "version": "0.2.0",
+      "category": "database",
+      "description": "Autonomous database assistant: LLM reasoning loop, deep planning, schema/CSV inspection, SQL writing, explanation and safety review.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "sql_writing",
+        "sql_explanation",
+        "destructive_statement_guard",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/15-sql-sage",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "learning-coach",
+      "name": "Learning Coach",
+      "version": "0.2.0",
+      "category": "education",
+      "description": "Autonomous learning-coach agent: LLM reasoning loop, personalised study plans, first-principles explanations with exercises, and current web resources.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "study_plan_design",
+        "first_principles_explanation",
+        "practice_exercises",
+        "session_memory",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/16-learning-coach",
       "entrypoint": "main.py",
       "documentation": "README.md"
     }

@@ -30,7 +30,8 @@ Toolixa Agents is evolving from a static agent directory and Python starter SDK 
 | Principle | What it means |
 |---|---|
 | **BYOK** | Use API keys and accounts from providers you choose |
-| **BYOR** | Run the gateway and agents in an environment you control |
+| **BYOR** | Run the gateway and agents in an environmen
+t you control |
 | **Python-first** | Agent logic, gateway, orchestration and policy are Python |
 | **Modular** | Providers, tools, memory and agents are separate integration surfaces |
 | **Deny by default** | Declared capabilities do not automatically grant permissions |
@@ -65,7 +66,8 @@ This is **not production-ready software**. The gateway is a single-user, loopbac
       <h3>01 · Agent SDK</h3>
       Shared Python contracts, request/result models, execution budgets, provider and tool interfaces, policy checks and memory abstractions.
     </td>
-    <td width="33%" valign="top">
+  
+  <td width="33%" valign="top">
       <h3>02 · Local AI Gateway</h3>
       Browser dashboard, encrypted local provider credentials, model discovery, chat playground and a compatible local API.
     </td>
@@ -105,7 +107,8 @@ Browse the [live directory](https://toolixa-agents.vercel.app/) or inspect each 
 
 ## Architecture
 
-The diagram shows the Local AI Gateway implemented on Draft PR #1. The six-agent foundation is on `main`; automatic agent-to-gateway wiring and the MCP tool bridge remain future integrations.
+The diagram shows the Local AI Gateway implemented on Draft PR #1. The six-agent foundation is on `main`; automatic agent-to-gateway wiring an
+d the MCP tool bridge remain future integrations.
 
 ```mermaid
 flowchart LR
@@ -158,7 +161,8 @@ See [Provider and Gateway setup](https://github.com/tasnimamin38/toolixa-agents/
 
 Requirements: Python 3.11+ and Git.
 
-```powershell
+```powe
+rshell
 git clone https://github.com/tasnimamin38/toolixa-agents.git
 cd toolixa-agents
 
@@ -208,7 +212,8 @@ The gateway binds to loopback only. **Do not port-forward, tunnel or reverse-pro
 - The local gateway rejects non-loopback plaintext HTTP endpoints and does not follow provider redirects.
 - No real provider key or paid model request is required for installation or automated tests.
 - The gateway has not yet completed an independent penetration test or full production web-security review.
-- A configured provider receives the prompts and conversation data sent to it. Review that provider's privacy, retention and billing terms.
+- A configured provider receives the prompts and conversation data sent to 
+it. Review that provider's privacy, retention and billing terms.
 
 Read the [Security Model](docs/security-model.md) before connecting credentials or enabling any additional capabilities.
 
@@ -242,7 +247,8 @@ python -m compileall -q core/src agents scripts tests
 ruff check core/src agents scripts tests
 ruff format --check core/src agents scripts tests
 python scripts/build_catalog.py --check
-python -m pytest -q
+python -m pyt
+est -q
 ```
 
 To run the Local AI Gateway preview, first check out the feature branch using the instructions above, then install `python -m pip install -e "./core[gateway]"`. Gateway contract tests use mocked upstream responses and do not make paid provider calls.
@@ -264,6 +270,22 @@ To run the Local AI Gateway preview, first check out the feature branch using th
 No license has been selected. Public visibility on GitHub does not grant permission to reuse, modify or redistribute this project. Do not assume an open-source license applies.
 
 ---
+
+## Autonomous Edition (v0.2)
+
+All 16 agents now run on a shared autonomous runtime in `core/src/toolixa_core/autonomous/`:
+LLM reasoning loop (think -> act -> observe -> answer), deep-thinking planner, sandboxed
+tool registry, web search and fetch, persistent session memory, execution budgets, full
+step traces, and a deterministic fallback when no API key is configured.
+
+```bash
+python -m pip install -e ./core
+python agents/09-research-scout/main.py --workspace . --goal "Brief me on <topic>."
+```
+
+Configure with `TOOLIXA_LLM_API_KEY`, `TOOLIXA_LLM_BASE_URL` (any OpenAI-compatible
+endpoint) and `TOOLIXA_LLM_MODEL` - see each agent's `.env.example` and
+[the Autonomous Edition guide](docs/autonomous-edition.md).
 
 <div align="center">
   <strong>Toolixa Agents</strong><br/>
