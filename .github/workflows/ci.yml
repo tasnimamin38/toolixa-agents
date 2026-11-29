@@ -56,6 +56,7 @@ jobs:
           check "compileall" python -m compileall -q core/src agents scripts tests
           check "ruff check" ruff check --output-format=concise core/src agents scripts tests
           check "catalog check" python scripts/build_catalog.py --check
+          check "system health" python scripts/system_health.py
           check "pytest" python -m pytest -q
 
           if [ -s "$log" ]; then
