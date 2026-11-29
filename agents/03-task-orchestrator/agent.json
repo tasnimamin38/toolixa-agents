@@ -4,7 +4,7 @@
   "name": "Task Orchestrator",
   "version": "0.2.0",
   "category": "orchestration",
-  "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, web research and session memory.",
+  "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, multi-agent delegation, web research and session memory.",
   "status": "experimental",
   "capabilities": [
     "llm_reasoning_loop",
@@ -12,12 +12,14 @@
     "task_decomposition_input",
     "dependency_validation",
     "topological_ordering",
+    "multi_agent_delegation",
     "session_memory",
     "web_search",
     "deterministic_fallback"
   ],
   "permissions": [
     "network.http",
+    "process.execute",
     "memory.read",
     "memory.write",
     "provider.invoke"

@@ -1,4 +1,4 @@
-"""Autonomous agent runtime: reasoning loop, deep planning, memory and tracing."""
+"""Autonomous agent runtime: reasoning loop, deep planning, memory, budgets and tracing."""
 
 from __future__ import annotations
 
@@ -23,6 +23,13 @@ Rules:
 - Use only the tools listed; never invent tool names or arguments.
 - Break complex goals into steps and verify results before finishing.
 - Put the complete, user-facing result in "final"; never stop with a bare plan."""
+
+CRITIC_PROMPT = """\
+You are a strict quality critic. Review the draft answer against the goal.
+Reply with one JSON object:
+{"needs_revision": true/false, "critique": "one short paragraph of concrete gaps or errors"}
+Judge only: factual contradictions, unanswered parts of the goal, unsupported claims,
+and missing verification the tools could have provided. Style feedback does not count."""
 
 
 @dataclass
@@ -143,6 +150,26 @@ class AutonomousAgent:
             return [str(step)[:200] for step in steps][:7]
         return None
 
+    def _budget_stop(self, started: float, tool_calls: int) -> str | None:
+        if tool_calls >= self.budget.max_tool_calls:
+            return "Tool-call budget reached."
+        if time.monotonic() - started >= self.budget.max_wall_seconds:
+            return "Wall-clock budget reached."
+        return None
+
+    def _critique(self, goal: str, draft: str) -> dict[str, Any]:
+        response = self.llm.chat(
+            [
+                {"role": "system", "content": CRITIC_PROMPT},
+                {"role": "user", "content": f"GOAL: {goal}\n\nDRAFT ANSWER:\n{draft[:6000]}"},
+            ],
+            response_json=True,
+            temperature=0.0,
+            max_tokens=500,
+        )
+        data = _parse_action(response.content)
+        return {"needs_revision": bool(data.get("needs_revision")), "critique": str(data.get("critique", ""))}
+
     def run(
         self,
         goal: str,
@@ -199,6 +226,7 @@ class AutonomousAgent:
 
         answer: str | None = None
         steps: list[StepTrace] = []
+        tool_calls = 0
         for step_number in range(1, self.budget.max_steps + 1):
             response = self.llm.chat(messages, response_json=True, temperature=0.2)
             for key in ("prompt_tokens", "completion_tokens"):
@@ -217,6 +245,7 @@ class AutonomousAgent:
                     self.registry.signatures()
                 )
             else:
+                tool_calls += 1
                 try:
                     observation = tool.handler(dict(action.get("args") or {}))
                 except Exception as exc:  # noqa: BLE001 - becomes an observation, not a crash
@@ -224,6 +253,14 @@ class AutonomousAgent:
             observation = observation[: self.max_observation_chars]
             steps.append(StepTrace(step_number, str(data.get("thought", "")), action, observation))
             messages.append({"role": "user", "content": f"OBSERVATION (step {step_number}):\n{observation}"})
+            stop_reason = self._budget_stop(started, tool_calls)
+            if stop_reason:
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": f"{stop_reason} Reply now with the single JSON final object.",
+                    }
+                )
 
         if answer is None:
             messages.append(
@@ -233,6 +270,27 @@ class AutonomousAgent:
             for key in ("prompt_tokens", "completion_tokens"):
                 usage_total[key] += int(response.usage.get(key, 0))
             answer = str(_parse_action(response.content).get("final") or response.content)
+
+        critique: dict[str, Any] | None = None
+        if deep_think:
+            try:
+                critique = self._critique(goal, answer)
+                if critique["needs_revision"]:
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"CRITIQUE:\n{critique['critique'][:2000]}\n\n"
+                                "Revise accordingly and reply with the single JSON final object."
+                            ),
+                        }
+                    )
+                    response = self.llm.chat(messages, response_json=True, temperature=0.2)
+                    for key in ("prompt_tokens", "completion_tokens"):
+                        usage_total[key] += int(response.usage.get(key, 0))
+                    answer = str(_parse_action(response.content).get("final") or answer)
+            except LLMError:
+                critique = None
 
         if self.memory is not None:
             self.memory.append("assistant", answer[:8000])
@@ -245,6 +303,7 @@ class AutonomousAgent:
             "goal": goal,
             "plan": plan,
             "answer": answer,
+            "self_critique": critique,
             "steps": [asdict(step) for step in steps],
             "usage": usage_total,
             "elapsed_seconds": round(time.monotonic() - started, 3),
