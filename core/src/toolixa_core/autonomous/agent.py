@@ -144,6 +144,24 @@ class AutonomousAgent:
         if self.telemetry is not None:
             self.telemetry.observe_llm(response.usage)
 
+    def _chat_with_budget(
+        self, started: float, messages: list[dict[str, str]], **kwargs: Any
+    ) -> Any:
+        """Apply the remaining wall-clock and cumulative provider-token budgets."""
+        remaining_seconds = self.budget.max_wall_seconds - (time.monotonic() - started)
+        if remaining_seconds <= 0:
+            raise LLMError("Wall-clock budget reached before the next model call.")
+        used_tokens = self.telemetry.total_tokens if self.telemetry is not None else 0
+        remaining_tokens = self.budget.max_total_tokens - used_tokens
+        if remaining_tokens <= 0:
+            raise LLMError("Cumulative token budget reached before the next model call.")
+        requested_tokens = int(kwargs.get("max_tokens", 2000))
+        kwargs["max_tokens"] = min(max(1, requested_tokens), remaining_tokens)
+        kwargs["timeout_seconds"] = remaining_seconds
+        response = self.llm.chat(messages, **kwargs)
+        self._observe(response)
+        return response
+
     def _system_prompt(self) -> str:
         tools = "\n".join("- " + signature for signature in self.registry.signatures())
         return (
@@ -157,10 +175,13 @@ class AutonomousAgent:
             + shared_skill_prompt()
         )
 
-    def plan(self, goal: str, context: dict[str, Any] | None) -> list[str] | None:
+    def plan(
+        self, goal: str, context: dict[str, Any] | None, *, started: float | None = None
+    ) -> list[str] | None:
         """Deep-thinking pass: decompose the goal into ordered steps. None on failure."""
+        started = started if started is not None else time.monotonic()
         try:
-            response = self.llm.chat(
+            response = self._chat_with_budget(started, 
                 [
                     {
                         "role": "system",
@@ -175,7 +196,6 @@ class AutonomousAgent:
                 temperature=0.1,
                 max_tokens=600,
             )
-            self._observe(response)
         except LLMError:
             return None
         try:
@@ -192,10 +212,15 @@ class AutonomousAgent:
             return "Tool-call budget reached."
         if time.monotonic() - started >= self.budget.max_wall_seconds:
             return "Wall-clock budget reached."
+        if self.telemetry is not None and self.telemetry.total_tokens >= self.budget.max_total_tokens:
+            return "Cumulative token budget reached."
         return None
 
-    def _critique(self, goal: str, draft: str) -> dict[str, Any]:
-        response = self.llm.chat(
+    def _critique(
+        self, goal: str, draft: str, *, started: float | None = None
+    ) -> dict[str, Any]:
+        started = started if started is not None else time.monotonic()
+        response = self._chat_with_budget(started, 
             [
                 {"role": "system", "content": CRITIC_PROMPT},
                 {"role": "user", "content": f"GOAL: {goal}\n\nDRAFT ANSWER:\n{draft[:6000]}"},
@@ -204,7 +229,6 @@ class AutonomousAgent:
             temperature=0.0,
             max_tokens=500,
         )
-        self._observe(response)
         data = _parse_action(response.content)
         return {"needs_revision": bool(data.get("needs_revision")), "critique": str(data.get("critique", ""))}
 
@@ -247,7 +271,9 @@ class AutonomousAgent:
             }
 
         used_tools: list[str] = []
-        plan: list[str] | None = self.plan(goal, context) if deep_think else None
+        run_status = "succeeded"
+        execution_error: str | None = None
+        plan: list[str] | None = self.plan(goal, context, started=started) if deep_think else None
         goal_message = f"GOAL: {goal}"
         if context:
             goal_message += f"\nCONTEXT: {json.dumps(context, ensure_ascii=False)[:2000]}"
@@ -274,13 +300,27 @@ class AutonomousAgent:
         steps: list[StepTrace] = []
         tool_calls = 0
         for step_number in range(1, self.budget.max_steps + 1):
-            response = self.llm.chat(messages, response_json=True, temperature=0.2)
-            self._observe(response)
+            try:
+                response = self._chat_with_budget(
+                    started, messages, response_json=True, temperature=0.2
+                )
+            except LLMError as exc:
+                run_status = "incomplete"
+                execution_error = str(exc)
+                answer = "Execution stopped before completion: " + execution_error
+                steps.append(StepTrace(step_number, "", observation=execution_error))
+                break
             messages.append({"role": "assistant", "content": response.content})
             data = _parse_action(response.content)
             if data.get("final"):
                 steps.append(StepTrace(step_number, str(data.get("thought", ""))))
                 answer = str(data["final"])
+                break
+            if telemetry.total_tokens >= self.budget.max_total_tokens:
+                run_status = "incomplete"
+                execution_error = "Cumulative token budget reached before the next model turn."
+                answer = "Execution stopped before completion: " + execution_error
+                steps.append(StepTrace(step_number, str(data.get("thought", "")), observation=execution_error))
                 break
             action = data.get("action") or {}
             tool_name = str(action.get("tool", ""))
@@ -312,14 +352,20 @@ class AutonomousAgent:
             messages.append(
                 {"role": "user", "content": "Step budget reached. Reply now with the single JSON final object."}
             )
-            response = self.llm.chat(messages, response_json=True, temperature=0.0)
-            self._observe(response)
-            answer = str(_parse_action(response.content).get("final") or response.content)
+            try:
+                response = self._chat_with_budget(
+                    started, messages, response_json=True, temperature=0.0
+                )
+                answer = str(_parse_action(response.content).get("final") or response.content)
+            except LLMError as exc:
+                run_status = "incomplete"
+                execution_error = str(exc)
+                answer = "Execution stopped before completion: " + execution_error
 
         critique: dict[str, Any] | None = None
-        if deep_think:
+        if deep_think and run_status == "succeeded":
             try:
-                critique = self._critique(goal, answer)
+                critique = self._critique(goal, answer, started=started)
                 if critique["needs_revision"]:
                     messages.append(
                         {
@@ -330,21 +376,22 @@ class AutonomousAgent:
                             ),
                         }
                     )
-                    response = self.llm.chat(messages, response_json=True, temperature=0.2)
-                    self._observe(response)
+                    response = self._chat_with_budget(
+                        started, messages, response_json=True, temperature=0.2
+                    )
                     answer = str(_parse_action(response.content).get("final") or answer)
             except LLMError:
                 critique = None
 
         telemetry.steps = len(steps)
         telemetry.tool_calls = tool_calls
-        evolution = self._learn_from_run(goal, answer, plan, used_tools, telemetry, "succeeded")
-        telemetry.persist(request_id, "succeeded")
+        evolution = self._learn_from_run(goal, answer, plan, used_tools, telemetry, run_status)
+        telemetry.persist(request_id, run_status)
 
         if self.memory is not None:
             self.memory.append("assistant", answer[:8000])
         return {
-            "status": "succeeded",
+            "status": run_status,
             "mode": "autonomous",
             "agent_id": self.agent_id,
             "request_id": request_id,
@@ -362,6 +409,7 @@ class AutonomousAgent:
             "telemetry": telemetry.report(),
             "evolution": evolution,
             "elapsed_seconds": round(time.monotonic() - started, 3),
+            **({"error": execution_error} if execution_error else {}),
         }
 
     def _learn_from_run(
