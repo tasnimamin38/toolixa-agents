@@ -68,10 +68,10 @@ def extract_html(html: str, *, base_url: str = "", max_links: int = 50) -> dict[
     parser.close()
     links: list[dict[str, str]] = []
     for link in parser.links:
-        href = urljoin(base_url, link["href"]) if base_url else link["href"]
-        links.append({"text": link["text"], "href": href})
         if len(links) >= max_links:
             break
+        href = urljoin(base_url, link["href"]) if base_url else link["href"]
+        links.append({"text": link["text"], "href": href})
     return {
         "title": parser.title.strip(),
         "description": parser.description,

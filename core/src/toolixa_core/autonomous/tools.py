@@ -9,7 +9,8 @@ import re
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from urllib.parse import quote_plus, urlparse
 
 from toolixa_core.skills.automation import AutomationUnavailable, desktop_controller
@@ -242,7 +243,7 @@ def csv_profile_tool(workspace: Path) -> ToolSpec:
             return f"error: not a file: {target.name}"
         with target.open(newline="", encoding="utf-8", errors="replace") as handle:
             reader = csv.reader(handle)
-            rows = [row for _, row in zip(range(200), reader)]
+            rows = [row for _, row in zip(range(200), reader, strict=False)]
         if not rows:
             return "empty csv"
         header = rows[0]
@@ -293,11 +294,11 @@ def web_search_tool() -> ToolSpec:
             return "error: empty query"
         url = "https://html.duckduckgo.com/html/?q=" + quote_plus(query)
         try:
-            page = http_get(url)
+            text = http_get(url)
         except Exception as exc:  # noqa: BLE001 - reported to the model, not raised
             return f"error: search unavailable: {exc}"
-        links = re.findall(r"""href=["']([^"'#]+)["']""", text)
-        results = [f"- {strip_html(title).strip()}: {href}" for href, title in links[:8]]
+        pairs = re.findall(r"""href=["']([^"'#]+)["'][^>]*>([^<]{1,200})""", text)
+        results = [f"- {strip_html(title).strip()}: {href}" for href, title in pairs[:8]]
         return "\n".join(results) or "no results parsed (the search endpoint may be blocking automated access)"
 
     return ToolSpec(

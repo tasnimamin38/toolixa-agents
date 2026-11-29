@@ -5,8 +5,8 @@ from __future__ import annotations
 import ast
 import json
 import re
-from pathlib import Path
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 from toolixa_core.autonomous.tools import (
