@@ -21,7 +21,7 @@ and one shared skills layer (`core/src/toolixa_core/skills/`).
 | Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
 | Desktop automation | optional live pyautogui control; script mode always available |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | bounded steps and tool calls; provider wall-clock timeout remains best-effort |
+| Budget enforcement | bounded steps/tool calls, 20k provider-reported tokens by default, and provider call timeouts capped by remaining wall time |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
@@ -122,7 +122,8 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 
 ### Telemetry
 - `RunTelemetry` tracks runtime seconds, LLM calls, tool calls, steps and provider-reported token usage per run, persisted under `.toolixa/telemetry/<agent_id>.jsonl`.
-- `telemetry_report()` returns current-run and lifetime totals in human-readable token units (k/m). If a provider omits usage metadata, token counts cannot be measured; a hard token budget is not yet enforced.
+- `ExecutionBudget.max_total_tokens` defaults to 20,000. The runtime caps each next completion allowance to the remaining reported budget and stops starting LLM calls once the observed total reaches it. Prompt tokens are only known after a response, so one in-flight call can exceed the allowance. If a provider omits usage metadata, token counts are not guessed.
+- `telemetry_report()` returns current-run and lifetime totals in human-readable token units (k/m).
 
 ### Evolution level
 - `evolution_status()` reports lessons, created skills and `evolution_level = 1 + isqrt(lessons + 5 * skills_created)`, a deterministic growth metric per agent.
