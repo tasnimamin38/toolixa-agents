@@ -46,8 +46,8 @@ EVOLUTION_PROMPT = """\
 # Self-evolution capabilities (built into every agent)
 - After every task you automatically distil a lesson into durable, hash-chained memory;
   lesson_recall retrieves past experience and evolution_status shows your growth level.
-- skill_create / skill_list / skill_run: write, list and run your own new Python skills
-  when you notice repeated or specialised work.
+- skill_create / skill_list: draft and list reusable Python skills. skill_run is disabled
+  until a separate isolated execution sandbox is available.
 - web_learn / learn_from_web: fetch a page or search the open web and turn what you read
   into durable lessons that survive across sessions.
 - bus_send / bus_inbox: publish what you learned to the other agents and read theirs.
@@ -181,7 +181,8 @@ class AutonomousAgent:
         """Deep-thinking pass: decompose the goal into ordered steps. None on failure."""
         started = started if started is not None else time.monotonic()
         try:
-            response = self._chat_with_budget(started, 
+            response = self._chat_with_budget(
+                started,
                 [
                     {
                         "role": "system",
@@ -407,6 +408,13 @@ class AutonomousAgent:
                 "total_tokens": telemetry.total_tokens,
             },
             "telemetry": telemetry.report(),
+            "budget": {
+                "max_total_tokens": self.budget.max_total_tokens,
+                "remaining_tokens": max(0, self.budget.max_total_tokens - telemetry.total_tokens),
+                "max_wall_seconds": self.budget.max_wall_seconds,
+                "elapsed_seconds": round(time.monotonic() - started, 3),
+                "complete": run_status == "succeeded",
+            },
             "evolution": evolution,
             "elapsed_seconds": round(time.monotonic() - started, 3),
             **({"error": execution_error} if execution_error else {}),
