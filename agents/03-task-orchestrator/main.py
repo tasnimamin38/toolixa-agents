@@ -1,73 +1,67 @@
-"""Deterministic task graph validation and topological ordering."""
+"""Task Orchestrator - autonomous planning and dependency-ordering agent (v0.2)."""
 
 from __future__ import annotations
 
-import argparse
-import json
-from collections import deque
+from pathlib import Path
 from typing import Any
 
+from toolixa_core.autonomous import AutonomousAgent, run_cli
+from toolixa_core.autonomous import tools as toolkit
+from toolixa_core.autonomous.skills import fallback_result
 
-def order_tasks(tasks: list[dict[str, Any]], *, max_tasks: int = 100) -> list[str]:
-    if len(tasks) > max_tasks:
-        raise ValueError(f"task count exceeds limit of {max_tasks}")
+PERSONA = """\
+You are Task Orchestrator, an autonomous planning agent.
+Mission: turn complex goals into ordered, dependency-aware task graphs, validate that
+there are no cycles, and deliver a concrete step-by-step execution plan.
+Rules:
+- Every step must be specific, verifiable and independently actionable.
+- Mark dependencies between steps explicitly.
+- You may use web tools to research unfamiliar steps, but never claim you executed
+  anything - you plan, you do not perform."""
 
-    identifiers: list[str] = []
-    dependencies: dict[str, list[str]] = {}
-    for task in tasks:
-        task_id = task.get("id")
-        depends_on = task.get("depends_on", [])
-        if not isinstance(task_id, str) or not task_id.strip():
-            raise ValueError("every task must have a non-empty string id")
-        if task_id in dependencies:
-            raise ValueError(f"duplicate task id: {task_id}")
-        if not isinstance(depends_on, list) or not all(
-            isinstance(item, str) for item in depends_on
-        ):
-            raise ValueError(f"depends_on for {task_id} must be a list of task ids")
-        if task_id in depends_on:
-            raise ValueError(f"task cannot depend on itself: {task_id}")
-        identifiers.append(task_id)
-        dependencies[task_id] = depends_on
 
-    known = set(identifiers)
-    for task_id, required in dependencies.items():
-        missing = sorted(set(required) - known)
-        if missing:
-            raise ValueError(f"task {task_id} has missing dependencies: {', '.join(missing)}")
-
-    dependents = {task_id: [] for task_id in identifiers}
-    indegree = {task_id: len(set(required)) for task_id, required in dependencies.items()}
-    for task_id, required in dependencies.items():
-        for dependency in required:
-            dependents[dependency].append(task_id)
-
-    ready = deque(task_id for task_id in identifiers if indegree[task_id] == 0)
+def _topological_order(tasks: list[str], depends: dict[str, list[str]] | None) -> dict[str, Any]:
+    depends = depends or {}
+    known = set(tasks)
+    deps = {task: {dep for dep in depends.get(task, []) if dep in known and dep != task} for task in tasks}
     ordered: list[str] = []
+    ready = sorted(task for task in tasks if not deps[task])
     while ready:
-        current = ready.popleft()
-        ordered.append(current)
-        for dependent in dependents[current]:
-            indegree[dependent] -= 1
-            if indegree[dependent] == 0:
-                ready.append(dependent)
-
-    if len(ordered) != len(identifiers):
-        cyclic = sorted(task_id for task_id, degree in indegree.items() if degree > 0)
-        raise ValueError(f"dependency cycle detected: {', '.join(cyclic)}")
-    return ordered
+        task = ready.pop(0)
+        ordered.append(task)
+        for other, other_deps in deps.items():
+            if task in other_deps:
+                other_deps.discard(task)
+                if not other_deps:
+                    ready.append(other)
+        ready.sort()
+    return {"order": ordered, "unresolved_or_cyclic": sorted(set(tasks) - set(ordered))}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, help="JSON file with a tasks array")
-    args = parser.parse_args()
-    payload = json.loads(open(args.input, encoding="utf-8").read())
-    if not isinstance(payload, dict) or not isinstance(payload.get("tasks"), list):
-        raise ValueError("input JSON must contain a tasks array")
-    result = {"execution_order": order_tasks(payload["tasks"]), "mode": "plan-only"}
-    print(json.dumps(result, indent=2))
+def _fallback(goal: str, context: dict[str, Any] | None) -> dict[str, Any]:
+    data = context or {}
+    tasks = data.get("tasks")
+    if isinstance(tasks, list) and tasks:
+        depends = data.get("depends") if isinstance(data.get("depends"), dict) else None
+        result = _topological_order([str(item) for item in tasks], depends)
+        return fallback_result("Deterministic fallback: dependency-validated execution order.", result)
+    return fallback_result(
+        'Deterministic fallback: pass --input-json '{"goal": "...", "context": '
+        '{"tasks": ["a", "b"], "depends": {"b": ["a"]}}}' to validate a task graph, '
+        "or set TOOLIXA_LLM_API_KEY for full autonomous planning.",
+    )
+
+
+def build(workspace: Path) -> AutonomousAgent:
+    return AutonomousAgent(
+        agent_id="task-orchestrator",
+        name="Task Orchestrator",
+        persona=PERSONA,
+        tools=toolkit.builtin_tools(workspace),
+        workspace=workspace,
+        fallback=_fallback,
+    )
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(build)

@@ -1,27 +1,28 @@
-# Aegis Security
+# Aegis Security (v0.2 - Autonomous)
 
-A local, passive source scanner for obvious hard-coded secret patterns and selected risky Python constructs. It reports file and line references but never includes the matched secret value in a finding.
+Autonomous defensive security agent. It scans for hardcoded secrets and risky patterns, prioritises findings and explains remediation - never printing secret values.
 
-## Install
+## What the Autonomous Edition adds
 
-~~~powershell
-python -m pip install -e ./core
-~~~
-
-No additional runtime dependencies are required.
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, secret_scan, web_search, web_fetch, memory_search
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --workspace C:\path\to\project
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "Scan this project for leaked secrets and risky code, ranked by severity."
+```
 
-## Scope
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-- Scans local source/configuration files under the selected workspace.
-- Detects private-key headers and likely secret assignments.
-- Detects Python eval/exec and subprocess shell=True call patterns.
-- Skips symlinks, common vendor folders, oversized files, and .env.example templates.
-- Does not connect to hosts, exploit vulnerabilities, or run active scans.
+No third-party runtime dependencies. Python 3.11+.
 
-Findings are heuristic and can contain false positives or false negatives. Review results manually. This starter is not a replacement for a full SAST/SCA platform or professional security assessment.
+## Environment
+
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

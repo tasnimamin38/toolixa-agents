@@ -2,18 +2,29 @@
   "schema_version": 1,
   "id": "task-orchestrator",
   "name": "Task Orchestrator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "orchestration",
-  "description": "Validates task dependencies and returns a deterministic execution order without launching sub-agents.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [],
+  "description": "Autonomous planning agent: LLM reasoning loop, deep-thinking decomposition, dependency validation, web research and session memory.",
+  "status": "experimental",
   "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
     "task_decomposition_input",
     "dependency_validation",
-    "topological_ordering"
+    "topological_ordering",
+    "session_memory",
+    "web_search",
+    "deterministic_fallback"
   ],
-  "permissions": [],
-  "status": "experimental",
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/03-task-orchestrator",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }

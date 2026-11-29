@@ -1,27 +1,28 @@
-# Task Orchestrator
+# Task Orchestrator (v0.2 - Autonomous)
 
-A deterministic planning foundation. It validates a supplied task graph and returns a topological order. It does not start sub-agents or execute tasks.
+Autonomous planning agent. It decomposes complex goals into ordered, dependency-aware task graphs and validates them for cycles.
+
+## What the Autonomous Edition adds
+
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, web_search, web_fetch, memory_search
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --input tasks.json
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "Plan the migration of a Flask app to FastAPI as an ordered task graph."
+```
 
-Input shape:
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-~~~json
-{
-  "tasks": [
-    {"id": "design", "depends_on": []},
-    {"id": "build", "depends_on": ["design"]},
-    {"id": "test", "depends_on": ["build"]}
-  ]
-}
-~~~
+No third-party runtime dependencies. Python 3.11+.
 
-The output contains a valid dependency order. Duplicate IDs, missing dependencies, self-dependencies, cycles, and more than 100 tasks are rejected.
+## Environment
 
-## Safety
-
-This agent is a planner only. Multi-agent routing, delegated permission grants, retry policies, and execution are not enabled in this starter.
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

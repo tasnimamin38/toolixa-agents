@@ -2,20 +2,31 @@
   "schema_version": 1,
   "id": "dev-copilot",
   "name": "Dev Copilot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "development",
-  "description": "Read-only Python workspace inventory and syntax analysis; never edits files or runs code.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [],
+  "description": "Autonomous read-only code workspace analyst: LLM reasoning loop, deep planning, web search, session memory and Python syntax tooling.",
+  "status": "experimental",
   "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "tool_use",
     "workspace_inventory",
     "python_syntax_check",
-    "read_only_analysis"
+    "session_memory",
+    "web_search",
+    "web_fetch",
+    "deterministic_fallback"
   ],
   "permissions": [
-    "workspace.read"
+    "workspace.read",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
   ],
-  "status": "experimental",
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/01-dev-copilot",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }

@@ -1,30 +1,28 @@
-# Dev Copilot
+# Dev Copilot (v0.2 - Autonomous)
 
-A safe first-step coding assistant foundation. This starter inventories Python files and checks syntax with Python's AST parser. It does not call an LLM, modify files, install packages, or execute project code.
+Autonomous code-workspace analysis agent. It maps projects, checks Python syntax and reports structure and quality risks with file-level evidence.
 
-## Install
+## What the Autonomous Edition adds
 
-From the repository root:
-
-~~~powershell
-python -m pip install -e ./core
-~~~
-
-No additional runtime dependencies are required.
+- LLM reasoning loop (think -> act -> observe -> answer) on any OpenAI-compatible endpoint
+- Deep-thinking planner that decomposes complex goals into ordered steps
+- Tools: workspace_list, workspace_read, python_syntax_check, web_search, web_fetch, memory_search
+- Persistent session memory (recall across runs) under `.toolixa/memory/`
+- Full JSON trace of every step, plus token usage and elapsed time
+- Deterministic fallback when no API key is configured
 
 ## Run
 
-~~~powershell
-python main.py --workspace C:\path\to\project --max-files 500
-~~~
+```bash
+python -m pip install -e ../../core
+python main.py --workspace ../../ --goal "Map this repository and report code-quality risks."
+```
 
-The command prints JSON containing the number of files scanned and any Python syntax errors with line/column details.
+Optional: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`.
 
-## Permissions and limits
+No third-party runtime dependencies. Python 3.11+.
 
-- Reads Python source files under the selected workspace only.
-- Skips symlinks and common generated/vendor directories.
-- Stops after the configured file limit.
-- Does not write files, invoke a shell, or access the network.
+## Environment
 
-This is a local analyzer, not an autonomous code-editing agent. Code generation, patch application, and test execution require separate reviewed provider and isolated-executor adapters.
+See `.env.example`. Autonomous mode needs `TOOLIXA_LLM_API_KEY` (any OpenAI-compatible
+provider via `TOOLIXA_LLM_BASE_URL`); otherwise the agent runs its deterministic fallback.

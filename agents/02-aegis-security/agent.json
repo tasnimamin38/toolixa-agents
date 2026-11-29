@@ -2,21 +2,32 @@
   "schema_version": 1,
   "id": "aegis-security",
   "name": "Aegis Security",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "category": "security",
-  "description": "Local passive source inspection for potential hard-coded secrets and risky Python patterns.",
-  "entrypoint": "main.py",
-  "python": ">=3.11",
-  "dependencies": [],
+  "description": "Autonomous defensive security analyst: LLM reasoning loop, deep planning, passive secret/risk scanning with redacted findings, web search and session memory.",
+  "status": "experimental",
   "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "tool_use",
     "passive_secret_pattern_scan",
     "python_risk_pattern_scan",
-    "redacted_findings"
+    "redacted_findings",
+    "session_memory",
+    "web_search",
+    "deterministic_fallback"
   ],
   "permissions": [
     "workspace.read",
-    "security.scan.passive"
+    "security.scan.passive",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
   ],
-  "status": "experimental",
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/02-aegis-security",
+  "entrypoint": "main.py",
   "documentation": "README.md"
 }

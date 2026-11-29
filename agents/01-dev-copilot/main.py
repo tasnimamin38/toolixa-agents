@@ -1,75 +1,38 @@
-"""Read-only source inventory and Python syntax analysis."""
+"""Dev Copilot - autonomous code workspace analysis agent (v0.2)."""
 
 from __future__ import annotations
 
-import argparse
-import ast
-import json
 from pathlib import Path
 
-EXCLUDED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build"}
+from toolixa_core.autonomous import AutonomousAgent, run_cli
+from toolixa_core.autonomous import tools as toolkit
+from toolixa_core.autonomous.skills import fallback_result, inventory_and_syntax
+
+PERSONA = """\
+You are Dev Copilot, an autonomous senior code analyst.
+Mission: analyse the workspace like a staff engineer would - map the project structure,
+verify Python syntax, assess organisation and quality, and answer the user's goal with
+concrete, file-level evidence.
+Rules:
+- Read-only: never modify, create or delete files, and never run project code.
+- Support every claim with file paths (and line numbers where relevant).
+- For a question, answer it directly; for a report request, produce a structured report.
+- If the workspace is empty or unrelated to the goal, say so instead of guessing."""
 
 
-def analyze_workspace(workspace: str | Path, *, max_files: int = 500) -> dict[str, object]:
-    root = Path(workspace).expanduser().resolve(strict=True)
-    if not root.is_dir():
-        raise ValueError("workspace must be a directory")
-    if max_files < 1:
-        raise ValueError("max_files must be positive")
-
-    scanned = 0
-    errors: list[dict[str, object]] = []
-    truncated = False
-
-    for candidate in sorted(root.rglob("*.py")):
-        if any(part in EXCLUDED_DIRS or part.startswith(".") for part in candidate.parts):
-            continue
-        if candidate.is_symlink():
-            continue
-        resolved = candidate.resolve(strict=True)
-        try:
-            relative = resolved.relative_to(root)
-        except ValueError:
-            continue
-        if not resolved.is_file():
-            continue
-        if scanned >= max_files:
-            truncated = True
-            break
-
-        scanned += 1
-        try:
-            source = resolved.read_text(encoding="utf-8")
-            ast.parse(source, filename=str(relative))
-        except UnicodeDecodeError:
-            errors.append({"file": relative.as_posix(), "kind": "encoding", "message": "not UTF-8"})
-        except SyntaxError as exc:
-            errors.append(
-                {
-                    "file": relative.as_posix(),
-                    "kind": "syntax",
-                    "message": exc.msg,
-                    "line": exc.lineno,
-                    "column": exc.offset,
-                }
-            )
-
-    return {
-        "workspace": str(root),
-        "files_scanned": scanned,
-        "syntax_errors": errors,
-        "truncated": truncated,
-        "mode": "read-only",
-    }
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", required=True, help="Local directory to inspect")
-    parser.add_argument("--max-files", type=int, default=500)
-    args = parser.parse_args()
-    print(json.dumps(analyze_workspace(args.workspace, max_files=args.max_files), indent=2))
+def build(workspace: Path) -> AutonomousAgent:
+    return AutonomousAgent(
+        agent_id="dev-copilot",
+        name="Dev Copilot",
+        persona=PERSONA,
+        tools=[*toolkit.builtin_tools(workspace), toolkit.python_syntax_tool(workspace)],
+        workspace=workspace,
+        fallback=lambda goal, context: fallback_result(
+            "Deterministic fallback: workspace inventory and Python syntax check.",
+            inventory_and_syntax(workspace),
+        ),
+    )
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(build)
