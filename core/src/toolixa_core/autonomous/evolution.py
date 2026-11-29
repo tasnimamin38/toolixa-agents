@@ -15,6 +15,7 @@ from typing import Any
 from urllib.parse import quote_plus
 
 from toolixa_core.autonomous.orchestrator import SIBLINGS
+from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.tools import ToolSpec, http_get, strip_html
 from toolixa_core.skills.comms import AgentBus
 
@@ -705,6 +706,23 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
         entries = AgentBus(agent.workspace).read(query=str(args.get("query", "")), limit=limit)
         return json.dumps({"messages": entries}, ensure_ascii=False, indent=2)
 
+    def plugin_install(args: dict[str, Any]) -> str:
+        result = agent.plugins.install(
+            str(args.get("name", "")),
+            str(args.get("description", "")),
+            str(args.get("code", "")),
+            str(args.get("version", "1.0.0")),
+        )
+        return json.dumps(result, ensure_ascii=False, indent=2)
+
+    def plugin_list(args: dict[str, Any]) -> str:
+        listing = agent.plugins.list()
+        return json.dumps({"plugins": listing, "load_errors": agent.plugins.errors}, ensure_ascii=False, indent=2)
+
+    def plugin_remove(args: dict[str, Any]) -> str:
+        result = agent.plugins.remove(str(args.get("name", "")))
+        return json.dumps(result, ensure_ascii=False, indent=2)
+
     def peer_list(args: dict[str, Any]) -> str:
         peers = [
             {"agent_id": peer, "directory": directory}
@@ -801,6 +819,24 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
             "Read recent messages other agents broadcast to the bus.",
             {"query": "optional filter keywords", "limit": "max messages (default 10)"},
             guarded(bus_inbox),
+        ),
+        ToolSpec(
+            "plugin_install",
+            "Install a connector plugin that registers new tools for every agent.",
+            {"name": "snake_case plugin name", "description": "what it connects", "code": "module source defining register()"},
+            guarded(plugin_install),
+        ),
+        ToolSpec(
+            "plugin_list",
+            "List installed connector plugins and any load errors.",
+            {},
+            guarded(plugin_list),
+        ),
+        ToolSpec(
+            "plugin_remove",
+            "Remove an installed connector plugin.",
+            {"name": "plugin name"},
+            guarded(plugin_remove),
         ),
         ToolSpec(
             "peer_list",

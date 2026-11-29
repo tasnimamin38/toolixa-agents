@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from toolixa_core.autonomous.plugins import PluginManager
 from toolixa_core.autonomous.evolution import (
     RunTelemetry,
     SelfLearner,
@@ -128,7 +129,11 @@ class AutonomousAgent:
         self.skills = SkillCreator(agent_id, self.workspace)
         self.learner = SelfLearner(agent_id, self.workspace)
         self.web_learner = WebLearner(self.learner)
+        self.plugins = PluginManager(self.workspace)
         for tool in evolution_tools(self):
+            if self.registry.get(tool.name) is None:
+                self.registry.add(tool)
+        for tool in self.plugins.load_tools():
             if self.registry.get(tool.name) is None:
                 self.registry.add(tool)
 
