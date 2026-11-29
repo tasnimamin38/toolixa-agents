@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "api-integrator",
+  "name": "API Integrator",
+  "version": "0.2.0",
+  "category": "development",
+  "description": "Autonomous API-integration agent: LLM reasoning loop, deep planning, OpenAPI/spec reading, request design with concrete examples and integration code.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "spec_reading",
+    "request_design",
+    "integration_code",
+    "file_output",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/18-api-integrator",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

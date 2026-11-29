@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "diagram-architect",
+  "name": "Diagram Architect",
+  "version": "0.2.0",
+  "category": "documentation",
+  "description": "Autonomous diagramming agent: LLM reasoning loop, deep planning, workspace/code reading and Mermaid diagrams (flowcharts, sequences, ERDs, state machines).",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "mermaid_diagrams",
+    "codebase_mapping",
+    "file_output",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/19-diagram-architect",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

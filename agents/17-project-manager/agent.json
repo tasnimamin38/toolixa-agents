@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "project-manager",
+  "name": "Project Manager",
+  "version": "0.2.0",
+  "category": "management",
+  "description": "Autonomous project-management agent: LLM reasoning loop, deep planning, milestone breakdown, risk registers, status reports and delegation to specialist agents.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "milestone_planning",
+    "risk_register",
+    "multi_agent_delegation",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "process.execute",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/17-project-manager",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

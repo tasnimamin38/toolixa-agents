@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "release-manager",
+  "name": "Release Manager",
+  "version": "0.2.0",
+  "category": "operations",
+  "description": "Autonomous release agent: LLM reasoning loop, deep planning, changelog drafting, release notes, version-bump checklists and migration notes; can write Markdown files.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "changelog_drafting",
+    "release_notes",
+    "rollback_planning",
+    "file_output",
+    "session_memory",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/20-release-manager",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
