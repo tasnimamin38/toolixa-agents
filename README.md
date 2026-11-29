@@ -1,298 +1,223 @@
-<div align="center">
-  <img src="assets/readme-hero.svg" alt="Toolixa Agents — a local-first ecosystem for modular AI agents" width="100%" />
+# Toolixa Agents
 
-  <p><strong>Build, connect and operate modular AI agents with your own models, tools and runtime.</strong></p>
+![CI](https://github.com/tasnimamin38/toolixa-agents/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![Agents](https://img.shields.io/badge/agents-40-6f42c1)
 
-  <p>
-    <a href="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/ci.yml"><img src="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
-    <a href="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/security.yml"><img src="https://github.com/tasnimamin38/toolixa-agents/actions/workflows/security.yml/badge.svg?branch=main" alt="Dependency security status" /></a>
-    <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+" />
-    <img src="https://img.shields.io/badge/Architecture-Local--first-16A085" alt="Local-first architecture" />
-    <img src="https://img.shields.io/badge/Stage-Experimental-orange" alt="Experimental alpha" />
-    <img src="https://img.shields.io/badge/License-Not%20selected-lightgrey" alt="No license selected" />
-  </p>
+Toolixa is an autonomous multi-agent platform: 40 operational agents on one shared
+runtime, one shared skills layer and one tamper-evident knowledge bus. Every agent
+runs the same production discipline: deep planning, tool-grounded work,
+self-critique, budget enforcement and a deterministic offline fallback.
 
-  <p>
-    <a href="https://toolixa-agents.vercel.app/">Live Agent Directory</a> ·
-    <a href="#architecture">Architecture</a> ·
-    <a href="#quick-start">Quick start</a> ·
-    <a href="https://github.com/tasnimamin38/toolixa-agents/blob/feature/python-local-ai-gateway/docs/gateway-guide.md">Gateway guide</a> ·
-    <a href="#roadmap">Roadmap</a>
-  </p>
-</div>
+## Why Toolixa
 
----
-
-## Project at a glance
-
-Toolixa Agents is evolving from a static agent directory and Python starter SDK into a **local-first AI gateway and agent runtime**. You bring the provider accounts, API credentials and machine or server that runs the agents. Toolixa provides the modular contracts and control layers.
-
-| Principle | What it means |
-|---|---|
-| **BYOK** | Use API keys and accounts from providers you choose |
-| **BYOR** | Run the gateway and agents in an environmen
-t you control |
-| **Python-first** | Agent logic, gateway, orchestration and policy are Python |
-| **Modular** | Providers, tools, memory and agents are separate integration surfaces |
-| **Deny by default** | Declared capabilities do not automatically grant permissions |
-
-## Current project status
-
-<div align="center">
-  <h3>EXPERIMENTAL FOUNDATION · GATEWAY ALPHA UNDER REVIEW</h3>
-  <p><strong>Gateway implementation submitted · PR checks passing · independent security review pending</strong></p>
-</div>
-
-**Important release distinction:** the six-agent foundation and static directory are on `main`. The Local AI Gateway implementation is currently on the Draft [Pull Request #1](https://github.com/tasnimamin38/toolixa-agents/pull/1), branch `feature/python-local-ai-gateway`. It has passed Windows/Python 3.11 checks and the GitHub CI and dependency-audit workflows, but it has not yet been merged into `main` or deployed as a hosted backend.
-
-| Area | Current state |
-|---|---|
-| Static Agent Directory | Deployed on Vercel |
-| Python core contracts and safety primitives | Experimental foundation on `main` |
-| Six bounded starter agents | Experimental on `main` |
-| Local browser-based AI Gateway | Implemented on Draft PR #1 |
-| OpenAI Chat Completions-compatible provider routing | Implemented on Draft PR #1 |
-| Native vendor protocols and MCP tool execution | Planned — Phase 2 |
-| Real multi-agent runtime and isolated execution | Planned — Phase 3 |
-| Production hardening and hosted multi-user SaaS | Not started — later phases |
-
-This is **not production-ready software**. The gateway is a single-user, loopback-only local alpha. Do not expose it to the public internet or use it as an unreviewed executor for untrusted code.
-
-## What is included
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>01 · Agent SDK</h3>
-      Shared Python contracts, request/result models, execution budgets, provider and tool interfaces, policy checks and memory abstractions.
-    </td>
-  
-  <td width="33%" valign="top">
-      <h3>02 · Local AI Gateway</h3>
-      Browser dashboard, encrypted local provider credentials, model discovery, chat playground and a compatible local API.
-    </td>
-    <td width="33%" valign="top">
-      <h3>03 · Safety primitives</h3>
-      Deny-by-default permissions, one-time approvals, secret redaction and a disabled-by-default process executor.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <h3>04 · Starter agents</h3>
-      Six separately documented Python agents with bounded, inspectable behavior.
-    </td>
-    <td valign="top">
-      <h3>05 · Provider flexibility</h3>
-      Connect any trusted upstream that implements the supported OpenAI Chat Completions-compatible API surface.
-    </td>
-    <td valign="top">
-      <h3>06 · Quality gates</h3>
-      Automated tests, Ruff, compile checks, catalog validation and dependency auditing in GitHub Actions.
-    </td>
-  </tr>
-</table>
-
-## Agent directory
-
-| Agent | Current capability | Important boundary |
-|---|---|---|
-| **Dev Copilot** | Read-only Python workspace inspection and AST analysis | Does not execute or modify code |
-| **Aegis Security** | Passive local secret-pattern and risky-code checks | Not an active scanner or penetration tester |
-| **Task Orchestrator** | Deterministic task dependency ordering | Does not launch autonomous sub-agents |
-| **RAG Chatbot** | Local Markdown/text retrieval with source line ranges | Lexical retrieval, not vector/embedding search |
-| **Content Maestro** | Structured editorial brief and research checklist | Does not perform live web research |
-| **Web Scraper** | Parse supplied local HTML into metadata, headings and links | No remote crawling or arbitrary HTTP fetching |
-
-Browse the [live directory](https://toolixa-agents.vercel.app/) or inspect each agent under `agents/`.
+- One runtime, many specialists. Every agent inherits the same reasoning loop,
+  tool protocol, memory and safety model; each agent contributes only its own domain.
+- Operational, not illustrative. Deterministic tooling does the verifiable work
+  (scanning, scoring, backtesting, parsing); the LLM reasons over those results.
+- Shared knowledge, strict lanes. The hash-chained agent bus lets every agent read
+  what every other agent learned, while personas keep each agent inside its own lane.
+- No hidden dependencies. The core runs on the Python standard library; agents declare
+  every permission and the catalog validates them in CI.
 
 ## Architecture
 
-The diagram shows the Local AI Gateway implemented on Draft PR #1. The six-agent foundation is on `main`; automatic agent-to-gateway wiring an
-d the MCP tool bridge remain future integrations.
-
 ```mermaid
 flowchart LR
-    subgraph LOCAL["Your computer · Python runtime"]
-      UI["Browser dashboard"]
-      API["Toolixa Gateway API"]
-      VAULT[("Encrypted local vault")]
-      DB[("Local SQLite")]
-      UI --> API
-      API <--> DB
-      DB --> VAULT
-    end
-
-    CLIENT["OpenAI-compatible client"] -->|"Bearer Toolixa key"| API
-    API --> ROUTER["Provider HTTP adapter"]
-    ROUTER --> MODEL["Your configured model endpoint"]
-
-    AGENT["Six bounded starter agents"] -. "future model wiring" .-> API
-    MCP["MCP servers and tools"] -. "Phase 2" .-> API
+    U[User goal] --> CLI[run_cli entrypoint]
+    CLI --> A[AutonomousAgent]
+    A --> P[Deep-thinking planner]
+    P --> L[Think - Act - Observe loop]
+    L --> T[Tool registry]
+    T --> W[Workspace I/O]
+    T --> S[Web search / fetch]
+    T --> B[(Agent bus: hash-chained ledger)]
+    T --> D[Domain tools: scanners, backtests, simulators]
+    L --> C[Self-critique revision]
+    C --> O[JSON answer + full trace]
+    SK[Shared skills: coding, psychology, marketing, comms, automation] -.injected into every prompt.-> A
 ```
 
-### Local gateway request flow
+## Runtime capabilities
 
-1. Start the gateway from PowerShell.
-2. Open the local dashboard in your browser.
-3. Add a provider name, API base URL and provider credential.
-4. Test the connection and discover available models.
-5. Use the playground or create a Toolixa API key.
-6. Connect a compatible client to the local `/v1` endpoint.
-
-## Provider compatibility
-
-The Local AI Gateway adapter on Draft PR #1 supports the **OpenAI Chat Completions-compatible** model listing, JSON chat and streaming chat surface. This is a compatibility boundary, not a claim that every vendor-native API is already implemented.
-
-| Provider or runtime | Connection approach |
+| Capability | What it does |
 |---|---|
-| OpenRouter | OpenAI-compatible API endpoint |
-| Ollama | Its OpenAI-compatible local endpoint |
-| LM Studio | Its local OpenAI-compatible server |
-| vLLM | Its OpenAI-compatible server |
-| Other gateways and hosted/local models | Any trusted endpoint implementing the supported routes |
-| Native Anthropic / Gemini APIs | Planned dedicated adapters |
-| MCP servers | Planned Python MCP client and permission-aware tool bridge |
+| LLM reasoning loop | think -> act -> observe -> answer, up to 25 steps per run |
+| Deep-thinking planner | decomposes a complex goal into 1-7 ordered steps before acting |
+| Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
+| Tool use | sandboxed registry; agents may only call declared tools |
+| Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
+| Agent bus | hash-chained, tamper-evident shared ledger with chain verification |
+| Web search / fetch | best-effort search, http(s) GET with timeout, size caps, HTML cleaning |
+| Workspace I/O | sandboxed read/list; writes only for agents holding the permission |
+| Security tooling | passive secret/risk scanning with redacted findings |
+| Data tooling | CSV profiling with numeric stats, leakage heuristics |
+| Content tooling | deterministic virality_score, seo_score and psychology hook_analysis |
+| Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
+| Desktop automation | optional live pyautogui control; reviewable script mode always available |
+| Session memory | append-only JSONL per agent, keyword recall across runs |
+| Budget enforcement | max steps, max tool calls and wall-clock bounds |
+| Tracing | every step returns thought, action, observation, token usage, timing |
+| Deterministic fallback | no API key? agents still run their offline core skill |
 
-See [Provider and Gateway setup](https://github.com/tasnimamin38/toolixa-agents/blob/feature/python-local-ai-gateway/docs/gateway-guide.md) for endpoint requirements and limitations.
+## Quickstart
 
-## Quick start
-
-### 1. Install the core SDK
-
-Requirements: Python 3.11+ and Git.
-
-```powe
-rshell
-git clone https://github.com/tasnimamin38/toolixa-agents.git
+```bash
+git clone https://github.com/tasnimamin38/toolixa-agents
 cd toolixa-agents
-
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
 python -m pip install -e ./core
+
+export TOOLIXA_LLM_API_KEY=your-key          # any OpenAI-compatible provider
+export TOOLIXA_LLM_BASE_URL=https://api.openai.com/v1
+export TOOLIXA_LLM_MODEL=gpt-4o-mini
+
+python agents/03-task-orchestrator/main.py --workspace . --goal "Inventory this repo and propose a two-week improvement plan."
 ```
 
-### 2. Run a bounded starter agent
+Without an API key every agent still runs its deterministic fallback: real tool
+output (scans, scores, backtests, timelines) with an explicit notice that deep
+reasoning is unavailable.
 
-For example, the read-only Dev Copilot:
+## The 40 agents
 
-```powershell
-cd agents/01-dev-copilot
-python main.py --workspace C:\path\to\your\project
-```
+### Engineering
 
-Each agent has its own README, manifest and dependency file. Review its exact scope before running it.
-
-### 3. Run the Local AI Gateway
-
-The gateway is currently available on [Draft PR #1](https://github.com/tasnimamin38/toolixa-agents/pull/1), not on the default `main` branch yet. To try that version, clone the feature branch:
-
-```powershell
-git clone --branch feature/python-local-ai-gateway https://github.com/tasnimamin38/toolixa-agents.git
-cd toolixa-agents
-
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-python -m pip install --upgrade pip
-python -m pip install -e ".\core[gateway]"
-python -m toolixa_core.gateway
-```
-
-The terminal prints a one-time dashboard password. Open `http://127.0.0.1:20128` in your browser. The compatible API base is `http://127.0.0.1:20128/v1`.
-
-The gateway binds to loopback only. **Do not port-forward, tunnel or reverse-proxy this experimental service to the public internet.**
-
-## Security and credential handling
-
-- Provider API keys are encrypted in the local SQLite store. The vault key is kept separately in the user's application-data directory.
-- Toolixa API keys are displayed once and stored as hashes.
-- The dashboard is protected by a local password and a signed session cookie.
-- The local gateway rejects non-loopback plaintext HTTP endpoints and does not follow provider redirects.
-- No real provider key or paid model request is required for installation or automated tests.
-- The gateway has not yet completed an independent penetration test or full production web-security review.
-- A configured provider receives the prompts and conversation data sent to 
-it. Review that provider's privacy, retention and billing terms.
-
-Read the [Security Model](docs/security-model.md) before connecting credentials or enabling any additional capabilities.
-
-## Roadmap
-
-| Phase | Objective | Status |
+| # | Agent | Focus |
 |---|---|---|
-| **0 · Foundation** | Python core, six bounded starter agents, static directory, CI | <strong>Completed</strong> |
-| **1 · Local Gateway** | Browser dashboard, encrypted BYOK store, compatible provider API | <strong>Implemented on Draft PR #1; review pending</strong> |
-| **2 · Native AI + MCP** | Native provider adapters, MCP registration/discovery, permission-gated tool calls | Planned |
-| **3 · Agent Runtime** | Per-agent model selection, multi-agent orchestration, persistent memory, isolated tools | Planned |
-| **4 · Production Gate** | Threat-model review, penetration testing, rate limits, audit, egress and operational controls | Not started |
-| **5 · Hosted Service** | Optional multi-user SaaS, tenant isolation, remote secrets, quotas and billing | Not started |
+| 01 | Dev Copilot | code workspace analysis (read-only) |
+| 07 | Code Reviewer | severity-ranked review reports |
+| 11 | Test Smith | pytest-style test design |
+| 15 | SQL Sage | SQL writing and safety review |
+| 17 | Project Manager | milestones, risk registers, status reports |
+| 18 | API Integrator | spec-based request design and integration code |
+| 19 | Diagram Architect | Mermaid diagrams from code and docs |
+| 20 | Release Manager | changelogs, release notes, rollback plans |
+| 25 | Code Architect | design docs, refactoring plans, ADRs |
+| 26 | Polyglot Coder | any-language code writing with lint checks |
+| 37 | Game Developer | game scaffolds, balance math, runnable code |
 
-### When does Experimental end?
+### Security and forensics
 
-Experimental status does not end just because the dashboard or API exists. The project moves out of experimental only after the agents perform their documented jobs reliably, provider and MCP integrations pass adversarial testing, tool execution is isolated, credentials and tenants are protected, and an independent security review plus release acceptance tests are complete.
+| # | Agent | Focus |
+|---|---|---|
+| 02 | Aegis Security | defensive secret/risk scanning (redacted) |
+| 21 | Threat Intel | defensive threat research, MITRE-style mapping |
+| 22 | Vuln Triage | workspace weakness triage, severity-ranked |
+| 23 | Incident Responder | log triage, timelines, IR playbooks |
+| 24 | Compliance Auditor | OWASP/CIS gap reports |
+| 35 | Smart Contract Auditor | Solidity anti-pattern scan, severity-ranked audits |
+| 39 | Digital Forensics | log timelines, IOCs, evidence-backed reports |
+| 40 | Supply Chain Auditor | dependency audits, typo-squat checks, SBOM |
 
-Until those conditions are met, the honest project status remains **Experimental**.
+### Data, research and science
 
-## Development and verification
+| # | Agent | Focus |
+|---|---|---|
+| 04 | RAG Chatbot | local document Q&A with line citations |
+| 06 | Web Scraper | structured page extraction |
+| 08 | Data Analyst | evidence-based CSV analysis |
+| 09 | Research Scout | multi-source web research briefs |
+| 32 | Quant Research | backtests, risk metrics, research notes |
+| 33 | Bio Sequence Analyst | GC content, ORFs, restriction sites |
+| 34 | ML Pipeline Engine | dataset profiling, leakage checks, training scripts |
+| 36 | Systems Simulator | seeded Monte Carlo and SIR simulations |
+| 38 | Knowledge Graph Builder | entity/co-occurrence graphs, Mermaid maps |
 
-For the current `main` foundation, install the core SDK and development tools:
+### Content, communication and operations
 
-```powershell
-python -m pip install -e ./core
-python -m pip install -r agents/06-web-scraper/requirements.txt
-python -m pip install "pytest>=9.0.3,<10" "ruff>=0.8,<1"
+| # | Agent | Focus |
+|---|---|---|
+| 03 | Task Orchestrator | goal decomposition, dependency ordering, delegation |
+| 05 | Content Maestro | researched content briefs and drafts |
+| 10 | Doc Scribe | code-grounded documentation |
+| 12 | Polyglot Translator | meaning-preserving translation |
+| 13 | Minutes Master | meeting minutes and action items |
+| 14 | Mail Weaver | professional correspondence |
+| 16 | Learning Coach | study plans and first-principles teaching |
+| 27 | Social Media Manager | posts, calendars, posting/scheduling |
+| 28 | SEO Optimizer | keyword research and deterministic SEO scoring |
+| 29 | Script Studio | retention-engineered video scripts |
+| 30 | Desktop Automation | safe desktop control and automation scripts |
+| 31 | Legal Contract Counsel | clause extraction, risk flags, review memos |
 
-python -m compileall -q core/src agents scripts tests
-ruff check core/src agents scripts tests
-ruff format --check core/src agents scripts tests
-python scripts/build_catalog.py --check
-python -m pyt
-est -q
-```
+## Shared skills layer
 
-To run the Local AI Gateway preview, first check out the feature branch using the instructions above, then install `python -m pip install -e "./core[gateway]"`. Gateway contract tests use mocked upstream responses and do not make paid provider calls.
+Injected by the runtime into every agent's system prompt (`core/src/toolixa_core/skills`):
 
-## Documentation
+- Coding skill: any-language code writing with offline lint verification.
+- Psychology skill: honest persuasion-trigger analysis for content.
+- Marketing skill: score before delivering; iterate the weakest component.
+- Communication skill: broadcast durable facts to the bus, read before starting;
+  stay in your own lane, delegate the rest.
+- Automation skill: prefer small reviewable scripts; never destructive by default.
 
-| Document | What it covers |
-|---|---|
-| [Architecture](docs/architecture.md) | Components, boundaries and data flow |
-| [Security Model](docs/security-model.md) | Permissions, secrets, execution and threats |
-| [Gateway Guide](https://github.com/tasnimamin38/toolixa-agents/blob/feature/python-local-ai-gateway/docs/gateway-guide.md) | Local dashboard, providers and compatible API (Draft PR #1) |
-| [BYOR / BYOK Guide](docs/byor-guide.md) | Runtime and credentials ownership |
-| [Installation](docs/installation.md) | Install and launch |
-| [Development](docs/development.md) | Tests, lint, CI and contribution workflow |
-| [Implementation Plan](docs/plans/2026-11-27-toolixa-agents-implementation.md) | Phase-by-phase acceptance gates |
+## The agent bus
 
-## License
+The bus is a hash-chained JSONL ledger at `.toolixa/bus.jsonl`. Each record carries
+the sha256 of the previous record, so any tampering breaks the chain and
+`verify_chain()` detects it. Agents broadcast decisions, findings and completed
+work; any agent can read the full history. Knowledge is shared, authority is not.
 
-No license has been selected. Public visibility on GitHub does not grant permission to reuse, modify or redistribute this project. Do not assume an open-source license applies.
+## Security model
 
----
+- Deny by default: permissions are declared per agent in `agent.json` and validated
+  against the allowlist in `scripts/build_catalog.py` in every CI run.
+- Workspace sandbox: file tools refuse paths that escape the workspace root.
+- Web tools: absolute http(s) URLs only, hard timeouts and size caps.
+- Secrets: scanners redact values; personas forbid printing secret values.
+- Writes: scoped by persona to each agent's own deliverables.
+- Delegation: only task-orchestrator and project-manager hold `process.execute`;
+  the delegate tool launches fixed sibling scripts only, never a shell.
+- Publishing: direct posting requires explicit credentials; without them everything
+  is queued locally where the user reviews it.
+- Defensive posture: security agents find and explain weaknesses; none build exploits.
 
-## Autonomous Edition (v0.2)
+## Quality gates
 
-Thirty autonomous agents run on a shared runtime in `core/src/toolixa_core/autonomous/`
-and a shared skills layer in `core/src/toolixa_core/skills/`: LLM reasoning loop,
-deep-thinking planner, self-critique revision pass, sandboxed tools, web search and
-fetch, persistent session memory, execution budgets, multi-agent delegation, and a
-hash-chained agent bus. Every agent carries coding, psychology, marketing, communication
-and automation skills, plus a deterministic fallback when no API key is configured.
+Every push runs the full gate (see `.github/workflows/ci.yml`):
+
+1. `python -m compileall` over core, agents, scripts and tests
+2. `ruff check` and `ruff format --check`
+3. Catalog validation: manifests, permission allowlist, docs and entrypoints
+4. Full pytest suite, including an import-and-build test over all 40 agents
+5. Dependency security audit workflow
+
+Failures on the main branch open a diagnostics issue with the exact tool output.
+
+## Testing
 
 ```bash
 python -m pip install -e ./core
-python agents/27-social-media-manager/main.py --workspace . --goal "Queue 2 weeks of posts."
+python -m pip install "pytest>=8,<9" "ruff>=0.8,<1"
+python -m pytest -q
 ```
 
-Configure with `TOOLIXA_LLM_API_KEY`, `TOOLIXA_LLM_BASE_URL` (any OpenAI-compatible
-endpoint) and `TOOLIXA_LLM_MODEL` - see each agent's `.env.example` and
-[the Autonomous Edition guide](docs/autonomous-edition.md).
+## Configuration reference
 
-<div align="center">
-  <strong>Toolixa Agents</strong><br/>
-  <sub>Local-first · Python-first · Your models · Your runtime · Your control</sub><br/><br/>
-  <a href="https://github.com/tasnimamin38/toolixa-agents">Repository</a> ·
-  <a href="https://toolixa-agents.vercel.app/">Agent Directory</a> ·
-  <a href="https://github.com/tasnimamin38/toolixa-agents/pulls">Pull requests</a>
-</div>
+| Variable | Purpose |
+|---|---|
+| `TOOLIXA_LLM_API_KEY` | enables autonomous mode (required for LLM reasoning) |
+| `TOOLIXA_LLM_BASE_URL` | any OpenAI-compatible endpoint |
+| `TOOLIXA_LLM_MODEL` | model id, e.g. `gpt-4o-mini` |
+| `TOOLIXA_LLM_TIMEOUT_SECONDS` | per-request timeout |
+| `TOOLIXA_WORKSPACE` | default workspace directory |
+| `TOOLIXA_FB_PAGE_ID`, `TOOLIXA_FB_ACCESS_TOKEN` | optional direct Facebook posting |
+
+## Extending
+
+1. Create `agents/NN-your-agent/` with `main.py` (persona + build()), `agent.json`,
+   `README.md` and `.env.example`.
+2. Give it a deterministic domain tool; declare only the permissions it needs.
+3. Add the sibling entry to `core/src/toolixa_core/autonomous/orchestrator.py`.
+4. Run `python scripts/build_catalog.py` to regenerate the catalog; CI enforces it.
+
+## Project status
+
+- Version: v0.2.0 (Autonomous Edition). All agents are marked experimental pending
+  field hardening; the runtime, catalog and CI gates are treated as stable.
+- Platform: Python 3.11+, standard library only for the core.
+
+## Documentation
+
+- [Autonomous Edition guide](docs/autonomous-edition.md)
+- [Machine-readable catalog](catalog/agents.json)

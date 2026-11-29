@@ -890,6 +890,307 @@
       "path": "agents/30-desktop-automation",
       "entrypoint": "main.py",
       "documentation": "README.md"
+    },
+    {
+      "id": "legal-contract-counsel",
+      "name": "Legal Contract Counsel",
+      "version": "0.2.0",
+      "category": "legal",
+      "description": "Autonomous contract-review agent: deterministic clause extraction and risk flagging plus LLM memo writing, redline suggestions and a plain-language risk rating.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "clause_extraction",
+        "risk_flagging",
+        "contract_memo",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/31-legal-contract-counsel",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "quant-research",
+      "name": "Quant Research",
+      "version": "0.2.0",
+      "category": "finance",
+      "description": "Autonomous quantitative-research agent: CSV profiling, deterministic SMA-crossover backtests and risk metrics (volatility, max drawdown, Sharpe) with assumptions stated.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "backtesting",
+        "risk_metrics",
+        "dataset_profiling",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/32-quant-research",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "bio-sequence-analyst",
+      "name": "Bio Sequence Analyst",
+      "version": "0.2.0",
+      "category": "science",
+      "description": "Autonomous bioinformatics agent: GC content, reverse complements, ORF finding, restriction-site scans and plain-language interpretation of DNA sequences.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "sequence_analysis",
+        "orf_detection",
+        "restriction_sites",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/33-bio-sequence-analyst",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "ml-pipeline-engine",
+      "name": "ML Pipeline Engine",
+      "version": "0.2.0",
+      "category": "data",
+      "description": "Autonomous ML-pipeline agent: dataset profiling, leakage checks, preprocessing design and generated scikit-learn training scripts with evaluation plans.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "dataset_profiling",
+        "leakage_detection",
+        "code_generation",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/34-ml-pipeline-engine",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "smart-contract-auditor",
+      "name": "Smart Contract Auditor",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous Solidity audit agent: deterministic anti-pattern scanning (tx.origin, delegatecall, selfdestruct, reentrancy hints) plus severity-ranked audit reasoning.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "solidity_scan",
+        "severity_ranking",
+        "audit_reporting",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "security.scan.passive",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/35-smart-contract-auditor",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "systems-simulator",
+      "name": "Systems Simulator",
+      "version": "0.2.0",
+      "category": "science",
+      "description": "Autonomous simulation agent: seeded Monte Carlo GBM and SIR epidemic models with percentile reporting, reproducible seeds and explicit model limitations.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "monte_carlo",
+        "epidemic_modeling",
+        "reproducible_seeds",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/36-systems-simulator",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "game-developer",
+      "name": "Game Developer",
+      "version": "0.2.0",
+      "category": "development",
+      "description": "Autonomous game-development agent: runnable standard-library game scaffolds, deterministic combat balance math (time-to-kill, fairness) and syntax-verified game code.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "game_scaffolds",
+        "balance_math",
+        "code_generation",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/37-game-developer",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "knowledge-graph-builder",
+      "name": "Knowledge Graph Builder",
+      "version": "0.2.0",
+      "category": "knowledge",
+      "description": "Autonomous knowledge-graph agent: deterministic entity and co-occurrence extraction, weighted JSON graphs and Mermaid concept maps from workspace documents.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "entity_extraction",
+        "graph_building",
+        "mermaid_rendering",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/38-knowledge-graph-builder",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "digital-forensics",
+      "name": "Digital Forensics",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous forensics agent: log timeline reconstruction, IOC extraction (IPs, URLs, hashes), failed-login summaries and evidence-backed incident reports.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "timeline_reconstruction",
+        "ioc_extraction",
+        "evidence_reporting",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "security.scan.passive",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/39-digital-forensics",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
+    },
+    {
+      "id": "supply-chain-auditor",
+      "name": "Supply Chain Auditor",
+      "version": "0.2.0",
+      "category": "security",
+      "description": "Autonomous supply-chain agent: dependency manifest audits (unpinned versions, typo-squat heuristics) and CycloneDX-style SBOM generation with remediation guidance.",
+      "status": "experimental",
+      "capabilities": [
+        "llm_reasoning_loop",
+        "deep_planning",
+        "dependency_audit",
+        "typosquat_detection",
+        "sbom_generation",
+        "agent_bus",
+        "deterministic_fallback"
+      ],
+      "permissions": [
+        "workspace.read",
+        "workspace.write",
+        "network.http",
+        "security.scan.passive",
+        "memory.read",
+        "memory.write",
+        "provider.invoke"
+      ],
+      "dependencies": [],
+      "python": ">=3.11",
+      "path": "agents/40-supply-chain-auditor",
+      "entrypoint": "main.py",
+      "documentation": "README.md"
     }
   ]
 }

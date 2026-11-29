@@ -42,6 +42,16 @@ SIBLINGS: dict[str, str] = {
     "seo-optimizer": "28-seo-optimizer",
     "script-studio": "29-script-studio",
     "desktop-automation": "30-desktop-automation",
+    "legal-contract-counsel": "31-legal-contract-counsel",
+    "quant-research": "32-quant-research",
+    "bio-sequence-analyst": "33-bio-sequence-analyst",
+    "ml-pipeline-engine": "34-ml-pipeline-engine",
+    "smart-contract-auditor": "35-smart-contract-auditor",
+    "systems-simulator": "36-systems-simulator",
+    "game-developer": "37-game-developer",
+    "knowledge-graph-builder": "38-knowledge-graph-builder",
+    "digital-forensics": "39-digital-forensics",
+    "supply-chain-auditor": "40-supply-chain-auditor",
 }
 
 

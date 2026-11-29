@@ -1,6 +1,6 @@
 # Toolixa Autonomous Edition (v0.2)
 
-Thirty autonomous agents on one shared runtime (`core/src/toolixa_core/autonomous/`)
+Forty autonomous agents on one shared runtime (`core/src/toolixa_core/autonomous/`)
 and one shared skills layer (`core/src/toolixa_core/skills/`).
 
 ## Runtime capabilities
@@ -59,7 +59,7 @@ Options: `--input-json '{"goal": "...", "context": {...}}'`, `--no-deep-think`,
 `--workspace <dir>`. Output: status, mode, answer, plan, self-critique, full step trace,
 token usage, timing.
 
-## The 30 agents
+## The 40 agents
 
 | # | Agent | Focus |
 |---|---|---|
@@ -93,6 +93,16 @@ token usage, timing.
 | 28 | SEO Optimizer | keyword research and deterministic SEO scoring |
 | 29 | Script Studio | retention-engineered video scripts |
 | 30 | Desktop Automation | safe desktop control and automation scripts |
+| 31 | Legal Contract Counsel | clause extraction, risk flags, review memos |
+| 32 | Quant Research | backtests, risk metrics, research notes |
+| 33 | Bio Sequence Analyst | GC content, ORFs, restriction sites |
+| 34 | ML Pipeline Engine | dataset profiling, leakage checks, training scripts |
+| 35 | Smart Contract Auditor | Solidity anti-pattern scan, severity-ranked audits |
+| 36 | Systems Simulator | seeded Monte Carlo and SIR simulations |
+| 37 | Game Developer | game scaffolds, balance math, runnable code |
+| 38 | Knowledge Graph Builder | entity/co-occurrence graphs, Mermaid maps |
+| 39 | Digital Forensics | log timelines, IOCs, evidence-backed reports |
+| 40 | Supply Chain Auditor | dependency audits, typo-squat checks, SBOM |
 
 ## Safety model
 
@@ -101,8 +111,8 @@ token usage, timing.
 - Workspace sandbox: file tools refuse paths that escape the workspace root.
 - Web tools: absolute http(s) URLs only, hard timeouts and size caps.
 - Secrets: scanners redact values; agent personas forbid printing secret values.
-- Writes: only documentation/code/content agents hold `workspace.write`, each scoped to
-  its own deliverables by persona.
+- Writes: agents holding `workspace.write` are scoped to their own deliverables by
+  persona; the permission is validated against the allowlist in every CI run.
 - Delegation: only `task-orchestrator` and `project-manager` hold `process.execute`;
   the delegate tool launches fixed sibling scripts only - never a shell.
 - Publishing: direct posting requires explicit credentials; without them everything is
