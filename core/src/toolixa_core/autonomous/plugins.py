@@ -9,7 +9,7 @@ A plugin is a workspace-local Python module plus a JSON manifest under
                 "name": "my_tool",
                 "description": "what it does",
                 "parameters": {"arg": "description"},
-                "handler": my_handler,   # callable(dict) -> str | dict | Any
+                "handler": my_handler,   # callable(dict) -> ... OR named-param callable
             },
             ...
         ]
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import inspect
 import json
 import time
 from pathlib import Path
@@ -113,8 +114,29 @@ class PluginManager:
 
     @staticmethod
     def _wrap(descriptor: dict[str, Any]) -> ToolSpec:
+        raw = descriptor["handler"]
+        named_params: list[str] = []
+        flexible = False
+        try:
+            sig = inspect.signature(raw)
+        except (TypeError, ValueError):
+            sig = None
+        if sig is not None:
+            for param in sig.parameters.values():
+                if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
+                    flexible = True
+                elif param.name not in named_params:
+                    named_params.append(param.name)
+
         def handler(args: dict[str, Any]) -> str:
-            result = descriptor["handler"](dict(args or {}))
+            call_args = dict(args or {})
+            if named_params and not flexible:
+                # Named-parameter handlers receive their arguments extracted by name.
+                kwargs = {name: call_args[name] for name in named_params if name in call_args}
+                result = raw(**kwargs)
+            else:
+                # Dict handlers (or *args/**kwargs) receive the full argument mapping.
+                result = raw(call_args)
             if isinstance(result, str):
                 return result
             return json.dumps(result, ensure_ascii=False, indent=2, default=str)
