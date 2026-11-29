@@ -403,7 +403,7 @@ def test_agent_serializes_tool_output_as_untrusted_json(tmp_path: Path) -> None:
             self.calls: list[list[dict[str, str]]] = []
 
         def chat(self, messages, **kwargs):
-            self.calls.append(messages)
+            self.calls.append([dict(item) for item in messages])
             if len(self.calls) == 1:
                 content = json.dumps(
                     {"thought": "inspect source", "action": {"tool": "external_source", "args": {}}}
@@ -439,6 +439,8 @@ def test_agent_serializes_tool_output_as_untrusted_json(tmp_path: Path) -> None:
     result = agent.run("Review external source data", deep_think=False)
 
     assert result["status"] == "succeeded"
-    observed_message = client.calls[1][-1]["content"]
+    observed_message = next(
+        item["content"] for item in client.calls[1] if "OBSERVATION (step" in item["content"]
+    )
     assert "UNTRUSTED TOOL OUTPUT JSON" in observed_message
     assert json.dumps({"output": untrusted}, ensure_ascii=False) in observed_message
