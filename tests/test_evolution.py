@@ -17,8 +17,8 @@ from toolixa_core.autonomous.evolution import (
     format_tokens,
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMConfig, LLMError, LLMResponse
-from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.autonomous.tools import http_get
+from toolixa_core.contracts.request import ExecutionBudget
 from toolixa_core.skills.comms import AgentBus
 
 
