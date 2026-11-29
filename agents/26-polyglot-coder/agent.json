@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "polyglot-coder",
+  "name": "Polyglot Coder",
+  "version": "0.2.0",
+  "category": "development",
+  "description": "Autonomous polyglot coding agent: LLM reasoning loop, deep planning, writes code in any language to the workspace, offline lint verification, session memory.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "polyglot_code_generation",
+    "offline_lint_verification",
+    "file_output",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/26-polyglot-coder",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

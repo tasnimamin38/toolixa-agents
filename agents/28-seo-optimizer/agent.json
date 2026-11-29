@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "id": "seo-optimizer",
+  "name": "SEO Optimizer",
+  "version": "0.2.0",
+  "category": "content",
+  "description": "Autonomous SEO agent: LLM reasoning loop, deep planning, keyword research via web, deterministic seo_score analysis, on-page recommendations and optimized drafts.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "keyword_research",
+    "seo_scoring",
+    "on_page_recommendations",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/28-seo-optimizer",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

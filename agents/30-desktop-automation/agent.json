@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "desktop-automation",
+  "name": "Desktop Automation",
+  "version": "0.2.0",
+  "category": "automation",
+  "description": "Autonomous desktop-automation agent: LLM reasoning loop, deep planning, optional live pyautogui control, and reviewed automation scripts written to the workspace.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "desktop_control",
+    "screenshot_verification",
+    "automation_scripts",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/30-desktop-automation",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

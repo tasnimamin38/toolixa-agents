@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "social-media-manager",
+  "name": "Social Media Manager",
+  "version": "0.2.0",
+  "category": "content",
+  "description": "Autonomous social-media agent: LLM reasoning loop, platform-tailored posts, content calendars, virality/psychology scoring, direct Facebook posting and local scheduling queue.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "platform_tailored_posts",
+    "virality_scoring",
+    "psychology_triggers",
+    "content_calendar",
+    "direct_posting",
+    "scheduling_queue",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/27-social-media-manager",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}

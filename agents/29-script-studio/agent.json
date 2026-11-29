@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "script-studio",
+  "name": "Script Studio",
+  "version": "0.2.0",
+  "category": "content",
+  "description": "Autonomous video-script agent: LLM reasoning loop, deep planning, retention-structured scripts (hook, body, CTA) for YouTube/Reels/TikTok, psychology-trigger and virality scoring.",
+  "status": "experimental",
+  "capabilities": [
+    "llm_reasoning_loop",
+    "deep_planning",
+    "retention_scripting",
+    "hook_engineering",
+    "psychology_triggers",
+    "virality_scoring",
+    "file_output",
+    "agent_bus",
+    "deterministic_fallback"
+  ],
+  "permissions": [
+    "workspace.read",
+    "workspace.write",
+    "network.http",
+    "memory.read",
+    "memory.write",
+    "provider.invoke"
+  ],
+  "dependencies": [],
+  "python": ">=3.11",
+  "path": "agents/29-script-studio",
+  "entrypoint": "main.py",
+  "documentation": "README.md"
+}
