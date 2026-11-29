@@ -6,11 +6,12 @@ from scripts.build_catalog import build_catalog, catalog_text
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_catalog_contains_six_unique_agents_and_valid_paths():
+def test_catalog_covers_every_agent_manifest_with_unique_ids():
     catalog = build_catalog(ROOT)
     agents = catalog["agents"]
-    assert len(agents) == 6
-    assert len({agent["id"] for agent in agents}) == 6
+    manifest_count = len(list((ROOT / "agents").glob("*/agent.json")))
+    assert len(agents) == manifest_count
+    assert len({agent["id"] for agent in agents}) == manifest_count
     for agent in agents:
         base = ROOT / agent["path"]
         assert (base / agent["entrypoint"]).is_file()

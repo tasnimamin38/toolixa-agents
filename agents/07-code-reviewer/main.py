@@ -7,7 +7,6 @@ from pathlib import Path
 from toolixa_core.autonomous import AutonomousAgent, run_cli
 from toolixa_core.autonomous import tools as toolkit
 from toolixa_core.autonomous.skills import fallback_result, inventory_and_syntax, scan_secrets
-from toolixa_core.autonomous.skills import fallback_result
 
 PERSONA = """\
 You are Code Sentinel, an autonomous senior code reviewer.

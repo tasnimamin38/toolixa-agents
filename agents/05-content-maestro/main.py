@@ -20,22 +20,20 @@ Rules:
 - End every deliverable with a fact-check checklist of the claims used."""
 
 
-def _fallback(goal: str, context: object) -> dict[str, object]:
-    brief = {
-        "topic": goal,
-        "objective": "Clarify the intended audience, channel and success metric before writing.",
+def build_brief(topic: str) -> dict[str, object]:
+    """Pure, offline helper: a skeleton brief with no fabricated research."""
+    return {
+        "topic": topic,
+        "research_status": "not_performed",
+        "sources": [],
         "outline": ["Hook", "Problem", "Key insight", "Practical steps", "Call to action"],
         "research_questions": [
             "Who exactly is the audience and what do they already know?",
             "What are the three strongest evidence points for the core claim?",
             "What would make a reader share or act on this piece?",
         ],
-        "fact_check_required": ["All statistics", "All quotes", "All product or factual claims"],
+        "fact_check": ["All statistics", "All quotes", "All product or factual claims"],
     }
-    return fallback_result(
-        "Deterministic fallback: skeleton editorial brief (live research requires TOOLIXA_LLM_API_KEY).",
-        brief,
-    )
 
 
 def build(workspace: Path) -> AutonomousAgent:
@@ -47,7 +45,10 @@ def build(workspace: Path) -> AutonomousAgent:
         tools=[*toolkit.builtin_tools(workspace), toolkit.memory_search_tool(memory)],
         workspace=workspace,
         memory=memory,
-        fallback=_fallback,
+        fallback=lambda goal, context: fallback_result(
+            "Deterministic fallback: skeleton editorial brief (live research requires TOOLIXA_LLM_API_KEY).",
+            build_brief(goal),
+        ),
     )
 
 

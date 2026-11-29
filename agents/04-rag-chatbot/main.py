@@ -19,6 +19,35 @@ Rules:
 - You may use web tools only to clarify terminology, never to replace local evidence."""
 
 
+def chunk_document(source: str, text: str, *, window: int = 4) -> list[dict[str, object]]:
+    """Pure, offline helper: split text into line-ranged chunks."""
+    lines = text.splitlines()
+    return [
+        {
+            "source": source,
+            "start_line": start + 1,
+            "end_line": start + len(lines[start : start + window]),
+            "text": "\n".join(lines[start : start + window]),
+        }
+        for start in range(0, len(lines), window)
+    ]
+
+
+def retrieve(chunks: list[dict[str, object]], query: str, *, limit: int = 5) -> list[dict[str, object]]:
+    """Pure, offline helper: keyword retrieval over chunks."""
+    keywords = [word.lower() for word in query.split() if len(word) > 3][:8]
+    if not keywords:
+        return []
+    hits: list[dict[str, object]] = []
+    for chunk in chunks:
+        lowered = str(chunk.get("text", "")).lower()
+        if any(word in lowered for word in keywords):
+            hits.append(chunk)
+            if len(hits) >= limit:
+                break
+    return hits
+
+
 def build(workspace: Path) -> AutonomousAgent:
     memory = SessionMemory("rag-chatbot", workspace)
     return AutonomousAgent(

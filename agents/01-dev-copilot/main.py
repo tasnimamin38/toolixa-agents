@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 from toolixa_core.autonomous import AutonomousAgent, run_cli
 from toolixa_core.autonomous import tools as toolkit
-from toolixa_core.autonomous.skills import fallback_result, inventory_and_syntax
+from toolixa_core.autonomous.skills import fallback_result
 
 PERSONA = """\
 You are Dev Copilot, an autonomous senior code analyst.
@@ -19,6 +20,31 @@ Rules:
 - For a question, answer it directly; for a report request, produce a structured report.
 - If the workspace is empty or unrelated to the goal, say so instead of guessing."""
 
+_EXCLUDED_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build"}
+
+
+def analyze_workspace(workspace: str | Path, *, max_files: int = 300) -> dict[str, object]:
+    """Pure, offline helper: inventory Python files and detect syntax errors."""
+    root = Path(workspace).expanduser().resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("workspace must be a directory")
+    files_scanned = 0
+    errors: list[dict[str, object]] = []
+    for candidate in sorted(root.rglob("*.py")):
+        if any(part in _EXCLUDED_DIRS or part.startswith(".") for part in candidate.relative_to(root).parts):
+            continue
+        if candidate.is_symlink() or not candidate.is_file():
+            continue
+        if files_scanned >= max_files:
+            break
+        files_scanned += 1
+        relative = candidate.relative_to(root).as_posix()
+        try:
+            ast.parse(candidate.read_text(encoding="utf-8", errors="replace"), filename=relative)
+        except SyntaxError as exc:
+            errors.append({"file": relative, "line": exc.lineno, "message": exc.msg})
+    return {"files_scanned": files_scanned, "syntax_errors": errors}
+
 
 def build(workspace: Path) -> AutonomousAgent:
     return AutonomousAgent(
@@ -29,7 +55,7 @@ def build(workspace: Path) -> AutonomousAgent:
         workspace=workspace,
         fallback=lambda goal, context: fallback_result(
             "Deterministic fallback: workspace inventory and Python syntax check.",
-            inventory_and_syntax(workspace),
+            analyze_workspace(workspace),
         ),
     )
 
