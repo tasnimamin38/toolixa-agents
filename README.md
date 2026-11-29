@@ -4,10 +4,11 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Agents](https://img.shields.io/badge/agents-40-6f42c1)
 
-Toolixa is an autonomous multi-agent platform: 40 operational agents on one shared
-runtime, one shared skills layer and one tamper-evident knowledge bus. Every agent
-runs the same production discipline: deep planning, tool-grounded work,
-self-critique, budget enforcement and a deterministic offline fallback.
+Toolixa is an experimental multi-agent platform: 40 catalogued agents share one
+runtime, a common skills layer and a workspace-local hash-chained knowledge log.
+Agents support bounded reasoning and deterministic domain fallbacks. The project
+remains experimental while live-provider quality, isolation and operational
+hardening are independently validated.
 
 ## Why Toolixa
 
@@ -45,10 +46,10 @@ flowchart LR
 | LLM reasoning loop | think -> act -> observe -> answer, up to 25 steps per run |
 | Deep-thinking planner | decomposes a complex goal into 1-7 ordered steps before acting |
 | Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
-| Tool use | sandboxed registry; agents may only call declared tools |
+| Tool use | declared registry; handlers run with the host process privileges unless separately isolated |
 | Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
 | Agent bus | hash-chained, tamper-evident shared ledger with chain verification |
-| Web search / fetch | best-effort search, http(s) GET with timeout, size caps, HTML cleaning |
+| Web search / fetch | public-IP DNS checks, redirect revalidation, timeout and response-size caps; network egress controls are still required |
 | Workspace I/O | sandboxed read/list; writes only for agents holding the permission |
 | Security tooling | passive secret/risk scanning with redacted findings |
 | Data tooling | CSV profiling with numeric stats, leakage heuristics |
@@ -56,7 +57,7 @@ flowchart LR
 | Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
 | Desktop automation | optional live pyautogui control; reviewable script mode always available |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | max steps, max tool calls and wall-clock bounds |
+| Budget enforcement | bounded steps and tool calls; wall-clock timeout is best-effort around provider calls |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
@@ -142,16 +143,33 @@ reasoning is unavailable.
 
 ## Self-evolution
 
-Every agent ships with a self-evolution layer (`core/src/toolixa_core/autonomous/evolution.py`) wired into the shared runtime, so all 40 agents get it without per-agent code:
+Every agent receives a shared self-evolution layer, but its features have explicit
+safety boundaries:
 
-- Skill creator (`skill_create`, `skill_list`, `skill_run`): an agent can write a new Python skill, have it compiled and safety-checked (blocked constructs: subprocess, ctypes, socket, dynamic import escapes), install it under `.toolixa/skills/`, and run it later. Skills persist in the workspace and are listed with author and SHA-256.
-- Self-learned lessons (`lesson_save`, `lesson_recall`, automatic post-task learning): after every run, autonomous or deterministic fallback, the runtime distils the goal, plan, tools used and duration into a hash-chained lesson ledger at `.toolixa/learned/lessons.jsonl`. Agents recall relevant lessons before starting similar work, so experience survives across sessions.
-- Web learning (`web_learn`, `learn_from_web`): an agent can fetch any http(s) page or search the open web and distil what it reads into durable, source-attributed lessons, evolving inside its own category.
-- Evolution status (`evolution_status`): lessons, created skills and a deterministic evolution level computed from both.
-- Telemetry (`telemetry_report`): runtime seconds, LLM calls, tool calls, steps, prompt/completion tokens, human-readable token totals (k/m format), tokens per second, plus lifetime totals persisted per agent under `.toolixa/telemetry/`.
-- Inter-agent communication (`bus_send`, `bus_inbox`): every agent can publish messages and lessons to the hash-chained agent bus and read what the others learned, so evolution is collective, not isolated.
+- **Skill creator** (`skill_create`, `skill_list`): agents can draft and store
+  Python skill source (maximum 64 KiB) with metadata and a SHA-256 digest.
+  **Execution is disabled**: `skill_run` fails closed until a separately isolated
+  execution service exists. Syntax checks and blocked-text checks are not a
+  Python sandbox.
+- **Experiential lessons**: completed autonomous and deterministic-fallback runs
+  attempt to store a lesson. Reads verify sequence numbers and the hash chain and
+  reject malformed or modified records. The local hash chain is not signed and
+  does not protect against an actor who can rewrite the entire ledger.
+- **Web learning** (`web_learn`, `learn_from_web`): outbound page fetches check
+  DNS results against public IP ranges and revalidate redirect targets. DNS
+  rebinding is not fully prevented by this application-level check; deploy with
+  network egress restrictions for a stronger boundary.
+- **Telemetry** (`telemetry_report`): runtime, provider-reported token usage,
+  tool calls and steps are recorded where usage metadata is available. Token
+  usage is not inferred when a provider omits it, and there is not yet a hard
+  per-run token cap.
+- **Inter-agent communication** (`bus_send`, `bus_inbox`): agents share a
+  workspace-local JSONL message log. It is useful for agents using the same
+  workspace, but it is not a distributed message broker and does not yet provide
+  cross-process locking or signed identity.
 
-The runtime also auto-learns: `AutonomousAgent.run()` records telemetry, distils a lesson and broadcasts it to the bus on every successful run, including the deterministic fallback path.
+The evolution level is a deterministic count-based indicator, not a measure of
+model intelligence, skill quality or production readiness.
 
 ## Shared skills layer
 
