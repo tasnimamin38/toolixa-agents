@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import socket
 from pathlib import Path
 
 import pytest
@@ -14,6 +16,9 @@ from toolixa_core.autonomous.evolution import (
     WebLearner,
     format_tokens,
 )
+from toolixa_core.autonomous.llm import LLMConfig, LLMError
+from toolixa_core.autonomous.tools import http_get
+from toolixa_core.skills.comms import AgentBus
 
 
 def make_agent(agent_id: str, tmp_path: Path) -> AutonomousAgent:
@@ -28,13 +33,23 @@ def make_agent(agent_id: str, tmp_path: Path) -> AutonomousAgent:
     )
 
 
-def test_skill_create_install_load_and_run(tmp_path: Path) -> None:
+def test_skill_creation_stores_inert_artifact_but_execution_is_disabled(tmp_path: Path) -> None:
     creator = SkillCreator("tester", tmp_path)
     result = creator.create("doubler", "Doubles integers", "def double(x):\n    return x * 2\n")
     assert result["installed"] == "doubler"
     assert creator.list()[0]["name"] == "doubler"
-    module = creator.load("doubler")
-    assert module.double(4) == 8
+    assert (tmp_path / ".toolixa" / "skills" / "doubler.py").is_file()
+
+    with pytest.raises(RuntimeError, match="isolated sandbox"):
+        creator.load("doubler")
+    with pytest.raises(RuntimeError, match="isolated sandbox"):
+        creator.call("doubler", "double", {"x": 4})
+
+
+def test_skill_creation_rejects_oversized_source(tmp_path: Path) -> None:
+    creator = SkillCreator("tester", tmp_path)
+    with pytest.raises(ValueError, match="64 KiB"):
+        creator.create("oversized_skill", "too large", "x = 1\n" * 40_000)
 
 
 def test_skill_create_rejects_invalid_input(tmp_path: Path) -> None:
@@ -43,8 +58,6 @@ def test_skill_create_rejects_invalid_input(tmp_path: Path) -> None:
         creator.create("bad name", "desc", "x = 1\n")
     with pytest.raises(ValueError):
         creator.create("broken", "desc", "def broken(:\n")
-    with pytest.raises(ValueError):
-        creator.create("danger", "desc", "import subprocess\n")
 
 
 def test_lessons_hash_chain_and_recall(tmp_path: Path) -> None:
@@ -55,6 +68,27 @@ def test_lessons_hash_chain_and_recall(tmp_path: Path) -> None:
     hits = learner.recall("cache invalidation")
     assert hits and "cache invalidation" in hits[0]["lesson"]
     assert learner.recall("pricing")[0]["tags"] == ["pricing"]
+
+
+def test_lesson_ledger_rejects_corrupt_json(tmp_path: Path) -> None:
+    learner = SelfLearner("tester", tmp_path)
+    learner.learn("pricing lesson")
+    with learner._file.open("a", encoding="utf-8") as handle:
+        handle.write("{corrupt-json\n")
+
+    with pytest.raises(ValueError, match="corrupt|integrity|invalid"):
+        learner.recall("pricing")
+
+
+def test_lesson_ledger_rejects_tampered_hash_chain(tmp_path: Path) -> None:
+    learner = SelfLearner("tester", tmp_path)
+    learner.learn("pricing lesson")
+    entry = json.loads(learner._file.read_text(encoding="utf-8").splitlines()[0])
+    entry["lesson"] = "tampered lesson"
+    learner._file.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="corrupt|integrity|invalid"):
+        learner.recall("pricing")
 
 
 def test_learn_from_task_distills_lesson(tmp_path: Path) -> None:
@@ -132,6 +166,78 @@ def test_agents_communicate_over_bus(tmp_path: Path) -> None:
     assert inbox is not None
     out = inbox.handler({"query": "pricing"})
     assert "pricing data ready for review" in out
+
+
+def test_agent_bus_rejects_corrupt_json(tmp_path: Path) -> None:
+    bus = AgentBus(tmp_path)
+    bus.broadcast("agent-a", "note", "valid message")
+    with bus._file.open("a", encoding="utf-8") as handle:
+        handle.write("{corrupt-json\n")
+
+    with pytest.raises(ValueError, match="corrupt|integrity|invalid"):
+        bus.read()
+
+
+def test_agent_bus_rejects_tampered_hash_chain(tmp_path: Path) -> None:
+    bus = AgentBus(tmp_path)
+    bus.broadcast("agent-a", "note", "valid message")
+    entry = json.loads(bus._file.read_text(encoding="utf-8").splitlines()[0])
+    entry["content"] = "tampered message"
+    bus._file.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="corrupt|integrity|invalid"):
+        bus.read()
+
+
+def test_web_fetch_rejects_private_dns_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[object] = []
+
+    class DummyResponse:
+        headers = type("Headers", (), {"get_content_charset": lambda self: "utf-8"})()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, limit: int) -> bytes:
+            return b"public-looking response"
+
+    def fake_urlopen(*args, **kwargs):
+        calls.append((args, kwargs))
+        return DummyResponse()
+
+    def private_resolution(host: str, port: int, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.25", port))]
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr(socket, "getaddrinfo", private_resolution)
+
+    with pytest.raises(ValueError, match="public"):
+        http_get("https://example.com/")
+
+    assert calls == []
+
+
+def test_llm_configuration_requires_https_for_remote_endpoint() -> None:
+    with pytest.raises(LLMError, match="HTTPS"):
+        LLMConfig.from_env(
+            {
+                "TOOLIXA_LLM_API_KEY": "test-key",
+                "TOOLIXA_LLM_BASE_URL": "http://llm.example/v1",
+            }
+        )
+
+
+def test_llm_configuration_allows_loopback_http_endpoint() -> None:
+    config = LLMConfig.from_env(
+        {
+            "TOOLIXA_LLM_API_KEY": "test-key",
+            "TOOLIXA_LLM_BASE_URL": "http://127.0.0.1:11434/v1",
+        }
+    )
+    assert config.base_url == "http://127.0.0.1:11434/v1"
 
 
 def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
