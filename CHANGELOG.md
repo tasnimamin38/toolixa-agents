@@ -4,6 +4,8 @@
 
 - Multi-provider LLM layer: native Anthropic and Google Gemini adapters, automatic provider detection, per-provider key fallbacks and OpenRouter headers; one `chat()` interface for every provider.
 - Connector plugin system: sandboxed `.toolixa/plugins/` modules registering tools into every agent (plugin_install / plugin_list / plugin_remove), with load-error isolation.
+- Durable task queue: `task_submit` / `task_next` / `task_queue_status` in every agent; goals persist in `.toolixa/queue.json` with priorities, retry budgets and exponential backoff, and a corrupt queue file is quarantined instead of crashing.
+- Operator approval gates: risky tools (delegate, publishing, desktop control) pause into pending approval requests instead of executing; `TOOLIXA_APPROVAL_MODE` (off/risky/all) and `TOOLIXA_APPROVAL_TOOLS` configure the gate, with per-agent remembered decisions.
 
 - Live field test harness: scripts/field_test.py plus an on-demand "Field test (live LLM)" CI workflow; the key is supplied via repository secret, with a global LLM-call budget for rate-limited trial keys.
 

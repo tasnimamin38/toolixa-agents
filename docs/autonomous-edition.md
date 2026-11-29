@@ -144,6 +144,20 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 - `toolixa_core.autonomous.llm` is now provider-agnostic: OpenAI-compatible, native Anthropic Messages and native Gemini generateContent adapters share one `chat()` interface, with automatic provider detection from the base URL or explicit `TOOLIXA_LLM_PROVIDER`, per-provider API-key fallbacks (`ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` / `GEMINI_API_KEY`) and OpenRouter headers.
 - `toolixa_core.autonomous.plugins` adds a connector plugin system: `.toolixa/plugins/<name>.py` + manifest, sandboxed by `validate_skill_code`, loaded into every agent at build time (`plugin_install` / `plugin_list` / `plugin_remove` tools); broken plugins are skipped and reported through load errors instead of breaking the fleet.
 
+## Task queue and approval gates (v0.6)
+
+- \`toolixa_core.autonomous.queue\` is a durable, prioritised task queue in
+  \`.toolixa/queue.json\`: \`task_submit\` / \`task_next\` / \`task_queue_status\` in every
+  agent, priorities 1-9, per-task retry budgets, exponential backoff (30s doubling,
+  capped at 10 minutes), delayed execution via \`delay_seconds\`, and quarantine of a
+  corrupt queue file instead of a crash.
+- \`toolixa_core.autonomous.approvals\` gates risky tool calls behind operator approval:
+  the call turns into a pending request (\`.toolixa/approvals.json\`) with the tool name
+  and an argument preview, and the tool protocol tells the agent not to retry the call.
+  Operators approve or deny through the gate API, optionally remembering the decision
+  per agent and tool. \`TOOLIXA_APPROVAL_MODE\` selects \`off\`, \`risky\` (default) or
+  \`all\`; \`TOOLIXA_APPROVAL_TOOLS\` extends the gated set.
+
 ## Safety model
 
 - Deny by default: capabilities never auto-grant permissions; permissions are declared

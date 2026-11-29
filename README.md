@@ -232,6 +232,22 @@ python -m pip install "pytest>=8,<9" "ruff>=0.8,<1"
 python -m pytest -q
 ```
 
+## Task queue and approval gates
+
+Two operations-grade controls are built into the runtime:
+
+- Durable task queue (\`toolixa_core.autonomous.queue\`): every agent gets \`task_submit\`,
+  \`task_next\` and \`task_queue_status\`. Queued goals persist in \`.toolixa/queue.json\`
+  across restarts with priorities 1-9, per-task retry budgets and exponential backoff
+  (30s doubling, capped at 10 minutes). A corrupt queue file is quarantined as
+  \`.corrupt\` and the queue restarts empty.
+- Operator approval gates (\`toolixa_core.autonomous.approvals\`): risky tools
+  (\`delegate\`, \`publish_facebook\`, \`schedule_post\`, \`desktop_control\`) pause instead of
+  executing. The agent sees a pending approval request and must continue or finish
+  without retrying; an operator approves or denies through the gate API, optionally
+  remembering the decision per agent and tool. \`TOOLIXA_APPROVAL_MODE\` selects \`off\`,
+  \`risky\` (default) or \`all\`; \`TOOLIXA_APPROVAL_TOOLS\` gates additional tool names.
+
 ## Providers and plugins
 
 ### Any provider, any model
