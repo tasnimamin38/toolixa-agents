@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -11,9 +12,12 @@ from toolixa_core.autonomous.evolution import (
     RunTelemetry,
     SelfLearner,
     SkillCreator,
+    WebCache,
     WebLearner,
     format_tokens,
+    validate_skill_code,
 )
+from toolixa_core.autonomous.llm import backoff_seconds
 
 
 def make_agent(agent_id: str, tmp_path: Path) -> AutonomousAgent:
@@ -33,6 +37,7 @@ def test_skill_create_install_load_and_run(tmp_path: Path) -> None:
     result = creator.create("doubler", "Doubles integers", "def double(x):\n    return x * 2\n")
     assert result["installed"] == "doubler"
     assert creator.list()[0]["name"] == "doubler"
+    assert creator.list()[0]["version"] == 1
     module = creator.load("doubler")
     assert module.double(4) == 8
 
@@ -47,6 +52,44 @@ def test_skill_create_rejects_invalid_input(tmp_path: Path) -> None:
         creator.create("danger", "desc", "import subprocess\n")
 
 
+def test_skill_duplicate_rejected_and_update_bumps_version(tmp_path: Path) -> None:
+    creator = SkillCreator("tester", tmp_path)
+    creator.create("doubler", "Doubles integers", "def double(x):\n    return x * 2\n")
+    with pytest.raises(ValueError):
+        creator.create("doubler", "Doubles integers", "def double(x):\n    return x * 3\n")
+    result = creator.update("doubler", "def double(x):\n    return x * 4\n", "stronger doubling")
+    assert result["version"] == 2
+    assert result["archived_versions"] == 1
+    assert creator.history("doubler")[0]["changelog"] == "stronger doubling"
+    archive = tmp_path / ".toolixa" / "skills" / "history" / "doubler.v1.py"
+    assert archive.is_file()
+    module = creator.load("doubler")
+    assert module.double(2) == 8
+
+
+def test_skill_validator_allows_safe_and_rejects_dangerous() -> None:
+    validate_skill_code("import json\nimport math\n\nvalue = math.sqrt(4)\n")
+    with pytest.raises(ValueError):
+        validate_skill_code("import os\n")
+    with pytest.raises(ValueError):
+        validate_skill_code("import subprocess\n")
+    with pytest.raises(ValueError):
+        validate_skill_code("value = eval('1')\n")
+    with pytest.raises(ValueError):
+        validate_skill_code("value = (1).__class__\n")
+    with pytest.raises(ValueError):
+        validate_skill_code("value = __import__('os')\n")
+
+
+def test_backoff_seconds() -> None:
+    assert backoff_seconds(0, None) == 0.5
+    assert backoff_seconds(1, None) == 1.0
+    assert backoff_seconds(2, None) == 2.0
+    assert backoff_seconds(10, None) == 8.0
+    assert backoff_seconds(1, "3") == 3.0
+    assert backoff_seconds(1, "junk") == 1.0
+
+
 def test_lessons_hash_chain_and_recall(tmp_path: Path) -> None:
     learner = SelfLearner("tester", tmp_path)
     first = learner.learn("first lesson about pricing strategy", tags=["pricing"])
@@ -55,6 +98,28 @@ def test_lessons_hash_chain_and_recall(tmp_path: Path) -> None:
     hits = learner.recall("cache invalidation")
     assert hits and "cache invalidation" in hits[0]["lesson"]
     assert learner.recall("pricing")[0]["tags"] == ["pricing"]
+    assert learner.verify_chain() == {"valid": True, "entries": 2}
+
+
+def test_learner_verify_chain_detects_tampering(tmp_path: Path) -> None:
+    learner = SelfLearner("tester", tmp_path)
+    learner.learn("lesson one")
+    learner.learn("lesson two")
+    path = tmp_path / ".toolixa" / "learned" / "lessons.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    tampered = json.loads(lines[0])
+    tampered["lesson"] = "rewritten by an attacker"
+    lines[0] = json.dumps(tampered, ensure_ascii=False)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert learner.verify_chain()["valid"] is False
+
+
+def test_lesson_dedup(tmp_path: Path) -> None:
+    learner = SelfLearner("tester", tmp_path)
+    learner.learn("cache results improve latency")
+    repeat = learner.learn("cache results improve latency")
+    assert repeat["duplicate"] is True
+    assert len(learner._entries()) == 1
 
 
 def test_learn_from_task_distills_lesson(tmp_path: Path) -> None:
@@ -90,6 +155,14 @@ def test_learn_from_source_distills_web_text(tmp_path: Path) -> None:
     assert learner.recall("cache")
 
 
+def test_web_cache_roundtrip_and_expiry(tmp_path: Path) -> None:
+    cache = WebCache(tmp_path, ttl_seconds=60)
+    cache.put("https://example.com/page", "cached body")
+    assert cache.get("https://example.com/page") == "cached body"
+    expired = WebCache(tmp_path, ttl_seconds=0)
+    assert expired.get("https://example.com/page") is None
+
+
 def test_format_tokens() -> None:
     assert format_tokens(950) == "950 tokens"
     assert format_tokens(12_500) == "12.50k tokens"
@@ -110,7 +183,7 @@ def test_telemetry_tracks_and_persists(tmp_path: Path) -> None:
     assert lifetime["lifetime_tokens"] == 2500
 
 
-def test_agent_run_learns_and_reports_telemetry(tmp_path: Path) -> None:
+def test_agent_run_learns_reports_and_traces(tmp_path: Path) -> None:
     agent = make_agent("evolver-a", tmp_path)
     result = agent.run("Summarise the quarterly report data")
     assert result["status"] == "succeeded"
@@ -118,8 +191,14 @@ def test_agent_run_learns_and_reports_telemetry(tmp_path: Path) -> None:
     assert result["evolution"]["total_lessons"] >= 1
     assert result["telemetry"]["runtime_seconds"] >= 0
     assert agent.learner.recall("quarterly report")
+    traces = list((tmp_path / ".toolixa" / "traces" / "evolver-a").glob("*.json"))
+    assert len(traces) == 1
+    trace = json.loads(traces[0].read_text(encoding="utf-8"))
+    assert trace["request_id"] == result["request_id"]
+    assert trace["goal"] == "Summarise the quarterly report data"
     second = agent.run("Summarise the quarterly report data again")
     assert second["evolution"]["total_lessons"] >= 2
+    assert len(list((tmp_path / ".toolixa" / "traces" / "evolver-a").glob("*.json"))) == 2
 
 
 def test_agents_communicate_over_bus(tmp_path: Path) -> None:
@@ -138,6 +217,8 @@ def test_evolution_tools_present_on_every_agent(tmp_path: Path) -> None:
     agent = make_agent("evolver-c", tmp_path)
     expected = {
         "skill_create",
+        "skill_update",
+        "skill_history",
         "skill_list",
         "skill_run",
         "lesson_save",

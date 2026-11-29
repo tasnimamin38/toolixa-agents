@@ -3,6 +3,7 @@ telemetry and inter-agent messaging, injected into every Toolixa agent."""
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib.util
 import json
@@ -17,21 +18,56 @@ from toolixa_core.skills.comms import AgentBus
 
 GENESIS_HASH = "0" * 64
 SKILL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,39}$")
-BLOCKED_SNIPPETS = (
-    "subprocess",
-    "ctypes",
-    "socket",
+ALLOWED_IMPORTS = {
+    "base64",
+    "bisect",
+    "collections",
+    "csv",
+    "dataclasses",
+    "datetime",
+    "decimal",
+    "fractions",
+    "functools",
+    "hashlib",
+    "heapq",
+    "itertools",
+    "json",
+    "math",
+    "operator",
+    "pathlib",
+    "random",
+    "re",
+    "statistics",
+    "string",
+    "textwrap",
+    "typing",
+    "unicodedata",
+}
+FORBIDDEN_CALLS = {
     "__import__",
-    "os.system",
-    "shutil.rmtree",
-    "eval(",
-    "exec(",
-)
+    "breakpoint",
+    "compile",
+    "delattr",
+    "eval",
+    "exec",
+    "getattr",
+    "globals",
+    "input",
+    "locals",
+    "open",
+    "setattr",
+    "vars",
+}
 SEARCH_URL = "https://html.duckduckgo.com/html/?q="
 
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def utc_now() -> str:
+    """Public UTC timestamp helper for traces and reports."""
+    return _now()
 
 
 def format_tokens(count: int) -> str:
@@ -41,6 +77,42 @@ def format_tokens(count: int) -> str:
     if count >= 1_000:
         return f"{count / 1_000:.2f}k tokens"
     return f"{count} tokens"
+
+
+def validate_skill_code(source: str) -> None:
+    """AST-level safety gate for agent-created skills. Raises ValueError."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        raise ValueError(f"skill code does not compile: {exc}") from exc
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root not in ALLOWED_IMPORTS:
+                    raise ValueError(f"import not allowed in skills: {alias.name}")
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                raise ValueError("relative imports are not allowed in skills")
+            root = (node.module or "").split(".")[0]
+            if root not in ALLOWED_IMPORTS:
+                raise ValueError(f"import not allowed in skills: {node.module}")
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name):
+                name = func.id
+            elif isinstance(func, ast.Attribute):
+                name = func.attr
+            else:
+                name = ""
+            if name in FORBIDDEN_CALLS:
+                raise ValueError(f"call not allowed in skills: {name}()")
+        elif isinstance(node, ast.Attribute):
+            if node.attr.startswith("__"):
+                raise ValueError(f"dunder attribute access not allowed in skills: {node.attr}")
+        elif isinstance(node, ast.Name):
+            if node.id.startswith("__"):
+                raise ValueError(f"dunder name not allowed in skills: {node.id}")
 
 
 class RunTelemetry:
@@ -144,7 +216,7 @@ class SelfLearner:
     def _digest(entry: dict[str, Any]) -> str:
         payload = (
             f"{entry['seq']}|{entry['ts']}|{entry['agent']}|{entry['kind']}"
-            f"|{entry['lesson']}|{entry['tags']}|{entry['source']}|{entry['prev_hash']}"
+            f"|{entry['lesson']}|{entry['tags']}|{entry['source']}|{entry['dedup']}|{entry['prev_hash']}"
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
@@ -160,6 +232,12 @@ class SelfLearner:
         if not text:
             raise ValueError("lesson must not be empty")
         entries = self._entries()
+        dedup = hashlib.sha256(" ".join(text.lower().split()).encode("utf-8")).hexdigest()
+        for existing in entries:
+            if existing.get("dedup") == dedup:
+                duplicate = dict(existing)
+                duplicate["duplicate"] = True
+                return duplicate
         prev_hash = str(entries[-1]["hash"]) if entries else GENESIS_HASH
         seq = int(entries[-1]["seq"]) + 1 if entries else 1
         entry: dict[str, Any] = {
@@ -170,6 +248,7 @@ class SelfLearner:
             "lesson": text[:2000],
             "tags": sorted(set(tags or []))[:8],
             "source": source[:300],
+            "dedup": dedup,
             "prev_hash": prev_hash,
         }
         entry["hash"] = self._digest(entry)
@@ -250,6 +329,15 @@ class SelfLearner:
             "by_kind": by_kind,
         }
 
+    def verify_chain(self) -> dict[str, Any]:
+        entries = self._entries()
+        expected_prev = GENESIS_HASH
+        for entry in entries:
+            if entry.get("prev_hash") != expected_prev or self._digest(entry) != entry.get("hash"):
+                return {"valid": False, "broken_at_seq": entry.get("seq")}
+            expected_prev = str(entry.get("hash"))
+        return {"valid": True, "entries": len(entries)}
+
 
 class SkillCreator:
     """Lets an agent write, validate, install and run its own new skills."""
@@ -271,29 +359,71 @@ class SkillCreator:
         source = str(code)
         if not source.strip():
             raise ValueError("code must not be empty")
-        lowered = source.lower()
-        for snippet in BLOCKED_SNIPPETS:
-            if snippet in lowered:
-                raise ValueError(f"blocked construct in skill code: {snippet}")
-        try:
-            compile(source, name, "exec")
-        except SyntaxError as exc:
-            raise ValueError(f"skill code does not compile: {exc}") from exc
-        self._dir.mkdir(parents=True, exist_ok=True)
-        path.write_text(source, encoding="utf-8")
-        existed = self._meta_path(name).is_file()
+        validate_skill_code(source)
+        if path.is_file() or self._meta_path(name).is_file():
+            raise ValueError(f"skill already installed: {name}; use skill_update")
         meta = {
             "name": name,
             "description": str(description).strip()[:300],
             "author": self.agent_id,
-            "created_at": _now() if not existed else self._read_meta(name).get("created_at", _now()),
+            "version": 1,
+            "created_at": _now(),
             "updated_at": _now(),
             "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
             "lines": len(source.splitlines()),
+            "history": [],
         }
+        self._dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
         self._meta_path(name).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         self._loaded.pop(name, None)
         return {"installed": name, "path": str(path), "description": meta["description"], "author": self.agent_id}
+
+    def update(self, name: str, code: str, changelog: str = "") -> dict[str, Any]:
+        path = self._skill_path(name)
+        old_meta = self._read_meta(name)
+        if not path.is_file() or not old_meta:
+            raise ValueError(f"skill not installed: {name}; use skill_create first")
+        source = str(code)
+        if not source.strip():
+            raise ValueError("code must not be empty")
+        validate_skill_code(source)
+        version = int(old_meta.get("version", 1))
+        history = list(old_meta.get("history", []))
+        archive_dir = self._dir / "history"
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        old_source = path.read_text(encoding="utf-8")
+        archive = archive_dir / f"{name}.v{version}.py"
+        archive.write_text(old_source, encoding="utf-8")
+        history.append(
+            {
+                "version": version,
+                "archived_at": _now(),
+                "sha256": hashlib.sha256(old_source.encode("utf-8")).hexdigest(),
+                "archive": str(archive),
+                "changelog": str(changelog).strip()[:300],
+            }
+        )
+        path.write_text(source, encoding="utf-8")
+        meta = dict(old_meta)
+        meta.update(
+            {
+                "version": version + 1,
+                "updated_at": _now(),
+                "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+                "lines": len(source.splitlines()),
+                "history": history,
+            }
+        )
+        self._meta_path(name).write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self._loaded.pop(name, None)
+        return {"updated": name, "version": meta["version"], "archived_versions": len(history)}
+
+    def history(self, name: str) -> list[dict[str, Any]]:
+        meta = self._read_meta(name)
+        if not meta:
+            raise ValueError(f"skill not installed: {name}")
+        return list(meta.get("history", []))
 
     def _meta_path(self, name: str) -> Path:
         if not SKILL_NAME_RE.match(name):
@@ -338,17 +468,55 @@ class SkillCreator:
         return target(**dict(call_args or {}))
 
 
+class WebCache:
+    """Tiny TTL cache for fetched web pages, stored under .toolixa/cache/web."""
+
+    def __init__(self, workspace: Path, ttl_seconds: int = 3600) -> None:
+        self._dir = Path(workspace) / ".toolixa" / "cache" / "web"
+        self._ttl = max(0, int(ttl_seconds))
+
+    def _path(self, url: str) -> Path:
+        return self._dir / (hashlib.sha256(url.encode("utf-8")).hexdigest() + ".json")
+
+    def get(self, url: str) -> str | None:
+        path = self._path(url)
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return None
+        if self._ttl and (time.time() - float(data.get("ts", 0))) > self._ttl:
+            return None
+        return str(data.get("text", "")) or None
+
+    def put(self, url: str, text: str) -> None:
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+            self._path(url).write_text(
+                json.dumps({"url": url, "ts": time.time(), "text": str(text)[:200_000]}, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
+
+
 class WebLearner:
     """Learns from the open web: fetches pages or search results and distils lessons."""
 
-    def __init__(self, learner: SelfLearner) -> None:
+    def __init__(self, learner: SelfLearner, workspace: Path | None = None, ttl_seconds: int = 3600) -> None:
         self._learner = learner
+        self._cache = WebCache(workspace, ttl_seconds=ttl_seconds) if workspace is not None else None
 
     def learn_from_source(self, *, title: str, text: str, url: str) -> dict[str, Any]:
         return self._learner.learn_from_source(title=title, text=text, url=url)
 
     def learn_from_url(self, url: str) -> dict[str, Any]:
-        raw = http_get(url, raw=True)
+        raw = self._cache.get(url) if self._cache is not None else None
+        if raw is None:
+            raw = http_get(url, raw=True)
+            if self._cache is not None:
+                self._cache.put(url, raw)
         match = re.search(r"<title[^>]*>([^<]{1,200})</title>", raw, re.IGNORECASE)
         title = strip_html(match.group(1)).strip() if match else url
         return self._learner.learn_from_source(title=title, text=raw, url=url)
@@ -367,6 +535,17 @@ class WebLearner:
         if not learned:
             return {"query": query, "learned": [], "note": "no reachable results parsed"}
         return {"query": query, "learned": learned}
+
+
+def persist_trace(workspace: Path, agent_id: str, request_id: str, payload: dict[str, Any]) -> str:
+    """Persist a structured run trace under .toolixa/traces/<agent_id>/<request_id>.json."""
+    directory = Path(workspace) / ".toolixa" / "traces" / agent_id
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{request_id}.json"
+    body = dict(payload)
+    body.update({"agent_id": agent_id, "request_id": request_id, "ts": _now()})
+    path.write_text(json.dumps(body, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return str(path)
 
 
 def evolution_tools(agent: Any) -> list[ToolSpec]:
@@ -398,6 +577,18 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
             call_args = {}
         result = agent.skills.call(str(args.get("name", "")), str(args.get("function", "") or "run"), call_args)
         return json.dumps({"result": result}, ensure_ascii=False, indent=2, default=str)
+
+    def skill_update(args: dict[str, Any]) -> str:
+        result = agent.skills.update(
+            str(args.get("name", "")),
+            str(args.get("code", "")),
+            str(args.get("changelog", "")),
+        )
+        return json.dumps(result, ensure_ascii=False, indent=2)
+
+    def skill_history(args: dict[str, Any]) -> str:
+        versions = agent.skills.history(str(args.get("name", "")))
+        return json.dumps({"versions": versions}, ensure_ascii=False, indent=2)
 
     def lesson_save(args: dict[str, Any]) -> str:
         tags = args.get("tags") or []
@@ -474,6 +665,18 @@ def evolution_tools(agent: Any) -> list[ToolSpec]:
             "Run a function of an installed skill with JSON arguments.",
             {"name": "skill name", "function": "function name (default: run)", "args": "arguments object"},
             guarded(skill_run),
+        ),
+        ToolSpec(
+            "skill_update",
+            "Replace the code of an installed skill; the old version is archived.",
+            {"name": "skill name", "code": "new full python module source", "changelog": "what changed"},
+            guarded(skill_update),
+        ),
+        ToolSpec(
+            "skill_history",
+            "Show the version history of an installed skill.",
+            {"name": "skill name"},
+            guarded(skill_history),
         ),
         ToolSpec(
             "lesson_save",

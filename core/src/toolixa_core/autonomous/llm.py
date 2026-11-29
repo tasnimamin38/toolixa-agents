@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -11,6 +12,17 @@ from typing import Any
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+def backoff_seconds(attempt: int, retry_after: str | None) -> float:
+    """Exponential backoff with a Retry-After override, capped at 8 seconds."""
+    if retry_after:
+        try:
+            return min(8.0, max(0.5, float(retry_after)))
+        except ValueError:
+            pass
+    return min(8.0, 0.5 * (2**attempt))
 
 
 class LLMError(RuntimeError):
@@ -61,24 +73,33 @@ class LLMClient:
     def model(self) -> str:
         return self._config.model
 
-    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
-        request = urllib.request.Request(
-            self._config.base_url + "/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + self._config.api_key,
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=self._config.timeout_seconds) as response:
-                return json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:500]
-            raise LLMError(f"LLM HTTP {exc.code}: {detail}") from exc
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise LLMError(f"LLM request failed: {exc}") from exc
+    def _post(self, payload: dict[str, Any], *, max_attempts: int = 3) -> dict[str, Any]:
+        for attempt in range(max(1, max_attempts)):
+            request = urllib.request.Request(
+                self._config.base_url + "/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + self._config.api_key,
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self._config.timeout_seconds) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:500]
+                error: LLMError = LLMError(f"LLM HTTP {exc.code}: {detail}")
+                if exc.code not in RETRYABLE_STATUS or attempt == max(1, max_attempts) - 1:
+                    raise error from exc
+                headers = exc.headers or {}
+                time.sleep(backoff_seconds(attempt, headers.get("Retry-After")))
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                error = LLMError(f"LLM request failed: {exc}")
+                if attempt == max(1, max_attempts) - 1:
+                    raise error from exc
+                time.sleep(backoff_seconds(attempt, None))
+        raise LLMError("LLM request failed")
 
     def chat(
         self,

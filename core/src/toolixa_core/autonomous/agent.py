@@ -17,6 +17,7 @@ from toolixa_core.autonomous.evolution import (
     SkillCreator,
     WebLearner,
     evolution_tools,
+    persist_trace,
 )
 from toolixa_core.autonomous.llm import LLMClient, LLMError
 from toolixa_core.autonomous.memory import SessionMemory
@@ -237,6 +238,15 @@ class AutonomousAgent:
                     goal, str(result.get("answer", "")), None, [], telemetry, "deterministic-fallback"
                 )
                 telemetry.persist(request_id, "deterministic-fallback")
+                try:
+                    persist_trace(
+                        self.workspace,
+                        self.agent_id,
+                        request_id,
+                        {"goal": goal, "mode": "deterministic-fallback", "status": "succeeded", "steps": []},
+                    )
+                except Exception:  # noqa: BLE001 - tracing must never break a run
+                    pass
                 return result
             return {
                 "status": "failed",
@@ -340,6 +350,22 @@ class AutonomousAgent:
         telemetry.tool_calls = tool_calls
         evolution = self._learn_from_run(goal, answer, plan, used_tools, telemetry, "succeeded")
         telemetry.persist(request_id, "succeeded")
+        try:
+            persist_trace(
+                self.workspace,
+                self.agent_id,
+                request_id,
+                {
+                    "goal": goal,
+                    "mode": "autonomous",
+                    "status": "succeeded",
+                    "model": self.llm.model,
+                    "plan": plan,
+                    "steps": [asdict(step) for step in steps],
+                },
+            )
+        except Exception:  # noqa: BLE001 - tracing must never break a run
+            pass
 
         if self.memory is not None:
             self.memory.append("assistant", answer[:8000])
