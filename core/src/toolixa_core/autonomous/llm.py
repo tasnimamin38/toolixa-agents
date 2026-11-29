@@ -131,7 +131,7 @@ class LLMClient:
         except LLMError as exc:
             if response_json and "HTTP 400" in str(exc):
                 payload.pop("response_format", None)
-                body = self._post(payload)
+                body = self._post(payload, timeout_seconds=timeout_seconds)
             else:
                 raise
         choices = body.get("choices") or []
