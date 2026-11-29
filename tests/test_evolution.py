@@ -440,7 +440,7 @@ def test_agent_serializes_tool_output_as_untrusted_json(tmp_path: Path) -> None:
 
     assert result["status"] == "succeeded"
     observed_message = next(
-        item["content"] for item in client.calls[1] if "OBSERVATION (step" in item["content"]
+        item["content"] for item in client.calls[1] if "UNTRUSTED TOOL OUTPUT JSON" in item["content"]
     )
     assert "UNTRUSTED TOOL OUTPUT JSON" in observed_message
     assert json.dumps({"output": untrusted}, ensure_ascii=False) in observed_message
