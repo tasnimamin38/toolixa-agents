@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
@@ -31,6 +33,20 @@ class LLMConfig:
         if not api_key:
             raise LLMError("TOOLIXA_LLM_API_KEY is not set; autonomous mode is unavailable.")
         base_url = (values.get("TOOLIXA_LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        endpoint = urlsplit(base_url)
+        if not endpoint.hostname or endpoint.username is not None or endpoint.password is not None:
+            raise LLMError("TOOLIXA_LLM_BASE_URL must be an absolute URL without embedded credentials.")
+        try:
+            endpoint.port
+        except ValueError as exc:
+            raise LLMError("TOOLIXA_LLM_BASE_URL has an invalid port.") from exc
+        try:
+            loopback = ipaddress.ip_address(endpoint.hostname).is_loopback
+        except ValueError:
+            host = endpoint.hostname.lower()
+            loopback = host == "localhost" or host.endswith(".localhost")
+        if endpoint.scheme != "https" and not (endpoint.scheme == "http" and loopback):
+            raise LLMError("Remote LLM endpoints must use HTTPS; HTTP is allowed only for loopback development.")
         model = values.get("TOOLIXA_LLM_MODEL") or DEFAULT_MODEL
         try:
             timeout = float(values.get("TOOLIXA_LLM_TIMEOUT_SECONDS", "60"))
