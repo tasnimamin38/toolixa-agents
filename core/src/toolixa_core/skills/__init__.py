@@ -37,9 +37,10 @@ _SHARED_PROMPT = """\
   Stay inside your own specialty; delegate or redirect anything outside it.
 - Automation skill: prefer small, reviewable scripts over one-shot GUI actions, and
   never automate destructive actions without an explicit user request.
-- Evolution skill: your runtime distils a lesson after every task automatically. When you
-  notice repeated or specialised work, create a reusable skill with skill_create, run it
-  with skill_run, and teach the other agents what you learned through the bus."""
+- Evolution skill: the runtime attempts to distil a lesson after each completed task.
+  Use skill_create and skill_list to draft and inspect reusable skills. skill_run is
+  intentionally disabled until a separate isolated execution sandbox exists. Share
+  reviewed, source-attributed lessons through the agent bus."""
 
 
 def shared_skill_prompt() -> str:

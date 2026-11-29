@@ -4,7 +4,6 @@ telemetry and inter-agent messaging, injected into every Toolixa agent."""
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
 import time
@@ -16,6 +15,7 @@ from toolixa_core.autonomous.tools import ToolSpec, http_get, strip_html
 from toolixa_core.skills.comms import AgentBus
 
 GENESIS_HASH = "0" * 64
+MAX_SKILL_SOURCE_BYTES = 64 * 1024
 SKILL_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,39}$")
 BLOCKED_SNIPPETS = (
     "subprocess",
@@ -131,13 +131,28 @@ class SelfLearner:
         if not self._file.is_file():
             return []
         entries: list[dict[str, Any]] = []
-        for line in self._file.read_text(encoding="utf-8").splitlines():
+        expected_prev = GENESIS_HASH
+        for line_number, line in enumerate(self._file.read_text(encoding="utf-8").splitlines(), start=1):
             try:
                 data = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(data, dict):
-                entries.append(data)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"corrupt lesson ledger JSON at line {line_number}") from exc
+            if not isinstance(data, dict):
+                raise ValueError(f"invalid lesson ledger record at line {line_number}")
+            try:
+                expected_seq = len(entries) + 1
+                valid = (
+                    type(data.get("seq")) is int
+                    and data["seq"] == expected_seq
+                    and data.get("prev_hash") == expected_prev
+                    and data.get("hash") == self._digest(data)
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"invalid lesson ledger integrity at line {line_number}") from exc
+            if not valid:
+                raise ValueError(f"lesson ledger integrity failure at line {line_number}")
+            entries.append(data)
+            expected_prev = str(data["hash"])
         return entries
 
     @staticmethod
@@ -271,6 +286,8 @@ class SkillCreator:
         source = str(code)
         if not source.strip():
             raise ValueError("code must not be empty")
+        if len(source.encode("utf-8")) > MAX_SKILL_SOURCE_BYTES:
+            raise ValueError("skill source exceeds the 64 KiB limit")
         lowered = source.lower()
         for snippet in BLOCKED_SNIPPETS:
             if snippet in lowered:
@@ -317,25 +334,18 @@ class SkillCreator:
         return [meta for meta in metas if meta]
 
     def load(self, name: str) -> Any:
-        if name in self._loaded:
-            return self._loaded[name]
-        path = self._skill_path(name)
-        if not path.is_file():
-            raise ValueError(f"skill not installed: {name}")
-        spec = importlib.util.spec_from_file_location(f"toolixa_dynamic_skill_{name}", path)
-        if spec is None or spec.loader is None:
-            raise ValueError(f"skill cannot be loaded: {name}")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        self._loaded[name] = module
-        return module
+        """Fail closed: Python skills remain inert until isolated execution exists."""
+        self._skill_path(name)
+        raise RuntimeError(
+            "skill execution is disabled until an isolated sandbox is available"
+        )
 
     def call(self, name: str, function: str, call_args: dict[str, Any]) -> Any:
-        module = self.load(name)
-        target = getattr(module, str(function), None)
-        if not callable(target):
-            raise ValueError(f"skill '{name}' has no callable '{function}'")
-        return target(**dict(call_args or {}))
+        """Never execute agent-authored Python in the agent process."""
+        self._skill_path(name)
+        raise RuntimeError(
+            "skill execution is disabled until an isolated sandbox is available"
+        )
 
 
 class WebLearner:

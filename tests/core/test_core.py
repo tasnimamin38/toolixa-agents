@@ -104,3 +104,18 @@ def test_secret_redaction_masks_common_token_shapes():
     assert "abc.def" not in cleaned
     assert "secretvalue" not in cleaned
     assert "sk-abcdefghijklmnop" not in cleaned
+
+
+
+def test_budget_tracker_enforces_cumulative_token_limit():
+    tracker = BudgetTracker(ExecutionBudget(max_total_tokens=10))
+    tracker.record_tokens(8)
+    with pytest.raises(BudgetExceeded, match="token"):
+        tracker.record_tokens(3)
+
+
+def test_budget_tracker_blocks_new_steps_after_token_allowance_is_consumed():
+    tracker = BudgetTracker(ExecutionBudget(max_total_tokens=10))
+    tracker.record_tokens(10)
+    with pytest.raises(BudgetExceeded, match="token"):
+        tracker.step()

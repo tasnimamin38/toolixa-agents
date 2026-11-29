@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import csv
 import html as html_module
+import ipaddress
 import os
 import re
+import socket
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -97,17 +99,55 @@ def strip_html(text: str) -> str:
     return html_module.unescape(TAG_RE.sub(" ", text))
 
 
-def http_get(url: str, *, max_chars: int = MAX_WEB_CHARS, raw: bool = False) -> str:
+def _validate_public_http_url(url: str) -> None:
+    """Reject malformed URLs, non-standard ports and any non-public DNS result."""
     parsed = urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("only absolute http(s) URLs are allowed")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("URL credentials are not allowed")
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise ValueError("invalid URL port") from exc
+    if port not in {80, 443}:
+        raise ValueError("only public HTTP/HTTPS ports 80 and 443 are allowed")
+
+    host = parsed.hostname.rstrip(".")
+    try:
+        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValueError("URL host could not be resolved safely") from exc
+    if not records:
+        raise ValueError("URL host has no address records")
+    for record in records:
+        address_text = str(record[4][0]).split("%", 1)[0]
+        try:
+            address = ipaddress.ip_address(address_text)
+        except ValueError as exc:
+            raise ValueError("URL host returned an invalid IP address") from exc
+        if not address.is_global:
+            raise ValueError("URL host must resolve only to public IP addresses")
+
+
+class _PublicOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Revalidate each redirect target to prevent redirects into private networks."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_public_http_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def http_get(url: str, *, max_chars: int = MAX_WEB_CHARS, raw: bool = False) -> str:
+    _validate_public_http_url(url)
     request = urllib.request.Request(
         url, headers={"User-Agent": "ToolixaAgents/0.2 (+local)"}, method="GET"
     )
-    with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT) as response:
+    opener = urllib.request.build_opener(_PublicOnlyRedirectHandler())
+    with opener.open(request, timeout=FETCH_TIMEOUT) as response:
         charset = response.headers.get_content_charset() or "utf-8"
         body = response.read(max_chars * 4).decode(charset, errors="replace")
-    content_type = response.headers.get("Content-Type", "")
+        content_type = response.headers.get("Content-Type", "")
     if not raw and "html" in content_type:
         body = strip_html(body)
     return body[:max_chars]

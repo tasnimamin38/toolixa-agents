@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MODEL = "gpt-4o-mini"
+MAX_PROVIDER_RESPONSE_BYTES = 2 * 1024 * 1024
 
 
 class LLMError(RuntimeError):
@@ -31,6 +34,22 @@ class LLMConfig:
         if not api_key:
             raise LLMError("TOOLIXA_LLM_API_KEY is not set; autonomous mode is unavailable.")
         base_url = (values.get("TOOLIXA_LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        endpoint = urlsplit(base_url)
+        if not endpoint.hostname or endpoint.username is not None or endpoint.password is not None:
+            raise LLMError("TOOLIXA_LLM_BASE_URL must be an absolute URL without embedded credentials.")
+        try:
+            port = endpoint.port
+        except ValueError as exc:
+            raise LLMError("TOOLIXA_LLM_BASE_URL has an invalid port.") from exc
+        if port is not None and not 1 <= port <= 65535:
+            raise LLMError("TOOLIXA_LLM_BASE_URL has an invalid port.")
+        try:
+            loopback = ipaddress.ip_address(endpoint.hostname).is_loopback
+        except ValueError:
+            host = endpoint.hostname.lower()
+            loopback = host == "localhost" or host.endswith(".localhost")
+        if endpoint.scheme != "https" and not (endpoint.scheme == "http" and loopback):
+            raise LLMError("Remote LLM endpoints must use HTTPS; HTTP is allowed only for loopback development.")
         model = values.get("TOOLIXA_LLM_MODEL") or DEFAULT_MODEL
         try:
             timeout = float(values.get("TOOLIXA_LLM_TIMEOUT_SECONDS", "60"))
@@ -61,7 +80,14 @@ class LLMClient:
     def model(self) -> str:
         return self._config.model
 
-    def _post(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _post(
+        self, payload: dict[str, Any], *, timeout_seconds: float | None = None
+    ) -> dict[str, Any]:
+        timeout = self._config.timeout_seconds
+        if timeout_seconds is not None:
+            if timeout_seconds <= 0:
+                raise LLMError("LLM call deadline has expired.")
+            timeout = min(timeout, timeout_seconds)
         request = urllib.request.Request(
             self._config.base_url + "/chat/completions",
             data=json.dumps(payload).encode("utf-8"),
@@ -72,8 +98,11 @@ class LLMClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=self._config.timeout_seconds) as response:
-                return json.loads(response.read().decode("utf-8"))
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+                if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+                    raise LLMError("LLM response exceeded the 2 MiB response limit.")
+                return json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:500]
             raise LLMError(f"LLM HTTP {exc.code}: {detail}") from exc
@@ -87,6 +116,7 @@ class LLMClient:
         temperature: float = 0.2,
         max_tokens: int = 2000,
         response_json: bool = False,
+        timeout_seconds: float | None = None,
     ) -> LLMResponse:
         payload: dict[str, Any] = {
             "model": self._config.model,
@@ -97,11 +127,11 @@ class LLMClient:
         if response_json:
             payload["response_format"] = {"type": "json_object"}
         try:
-            body = self._post(payload)
+            body = self._post(payload, timeout_seconds=timeout_seconds)
         except LLMError as exc:
             if response_json and "HTTP 400" in str(exc):
                 payload.pop("response_format", None)
-                body = self._post(payload)
+                body = self._post(payload, timeout_seconds=timeout_seconds)
             else:
                 raise
         choices = body.get("choices") or []

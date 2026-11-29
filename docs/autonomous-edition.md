@@ -10,18 +10,18 @@ and one shared skills layer (`core/src/toolixa_core/skills/`).
 | LLM reasoning loop | think -> act -> observe -> answer, up to 25 steps per run |
 | Deep-thinking planner | decomposes a complex goal into 1-7 ordered steps before acting |
 | Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
-| Tool use | sandboxed registry; agents may only call declared tools |
+| Tool use | declared tool registry; handlers inherit the host process privileges unless separately isolated |
 | Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
-| Agent bus | hash-chained, tamper-evident shared ledger: one agent's knowledge is every agent's knowledge; each agent still works only its own lane |
-| Web search / fetch | best-effort search, http(s) GET with timeout, size caps, HTML cleaning |
-| Workspace I/O | sandboxed read/list; write only for agents holding the permission |
+| Agent bus | workspace-local hash-chained JSONL log with read-time integrity checks; unsigned and not distributed |
+| Web search / fetch | public-IP DNS checks, redirect revalidation, timeout and response-size caps; egress controls still required |
+| Workspace I/O | workspace-scoped path validation; this is not OS-level process isolation |
 | Security tools | passive secret/risk scanning with redacted findings |
 | Data tools | CSV profiling with numeric stats |
 | Content tools | deterministic virality_score, seo_score and psychology hook_analysis |
 | Publishing | local scheduling queue plus optional direct Facebook posting (credentials required) |
 | Desktop automation | optional live pyautogui control; script mode always available |
 | Session memory | append-only JSONL per agent, keyword recall across runs |
-| Budget enforcement | max steps, max tool calls and wall-clock bounds |
+| Budget enforcement | bounded steps/tool calls, 20k provider-reported tokens by default, and provider call timeouts capped by remaining wall time |
 | Tracing | every step returns thought, action, observation, token usage, timing |
 | Deterministic fallback | no API key? agents still run their offline core skill |
 
@@ -106,24 +106,24 @@ token usage, timing.
 
 ## Self-evolution (v0.3)
 
-The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py` and is injected into every agent by the shared runtime.
+The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py` and is injected into every agent by the shared runtime. These capabilities are experimental, not a production sandbox or autonomous model-training system.
 
 ### Skill creator
-- `skill_create(name, description, code)` validates the name (snake_case), compiles the source, rejects dangerous constructs (subprocess, ctypes, socket, os.system, dynamic import, eval/exec) and installs the skill under `.toolixa/skills/<name>.py` with a JSON metadata sidecar (author, SHA-256, timestamps).
-- `skill_list()` lists installed skills; `skill_run(name, function, args)` loads and executes a skill function with JSON arguments.
+- `skill_create(name, description, code)` validates the name, caps source at 64 KiB, compiles it without execution, and stores the source under `.toolixa/skills/<name>.py` with a JSON metadata sidecar.
+- `skill_list()` lists stored skill drafts. `skill_run(name, function, args)` is deliberately disabled and fails closed. Blocked-text checks and compilation do not create a secure Python sandbox; execution must remain disabled until a separate isolated runner is implemented.
 
 ### Experiential learning
-- After every run the runtime distils a lesson (goal, approach, tools, duration, status) into `.toolixa/learned/lessons.jsonl`, a hash-chained, tamper-evident ledger identical in spirit to the agent bus.
+- Successful autonomous and deterministic-fallback runs attempt to distil a lesson (goal, approach, tools, duration, status) into `.toolixa/learned/lessons.jsonl`. Reads validate record order and hash links and reject malformed or tampered entries. The hash chain is not signed and cannot prevent a privileged writer from rewriting the entire ledger.
 - `lesson_recall(query)` scores stored lessons by keyword overlap so an agent reuses its own experience.
 - Lessons are also broadcast to the agent bus, so all 40 agents share one evolving knowledge pool.
 
 ### Web learning
-- `web_learn(url)` fetches a page and distils source-attributed lessons from its text.
-- `learn_from_web(query)` searches the open web and learns from the top results, letting each agent evolve deeper inside its own category.
+- `web_learn(url)` and `learn_from_web(query)` fetch public pages and distil source-attributed lessons. DNS answers and redirect targets are checked against public IP ranges. This application-level check does not fully prevent DNS rebinding; deploy with outbound network restrictions.
 
 ### Telemetry
-- `RunTelemetry` tracks runtime seconds, LLM calls, tool calls, steps and token usage per run, persisted under `.toolixa/telemetry/<agent_id>.jsonl`.
-- `telemetry_report()` returns the current run plus lifetime totals in human-readable token units (k/m).
+- `RunTelemetry` tracks runtime seconds, LLM calls, tool calls, steps and provider-reported token usage per run, persisted under `.toolixa/telemetry/<agent_id>.jsonl`.
+- `ExecutionBudget.max_total_tokens` defaults to 20,000. The runtime caps each next completion allowance to the remaining reported budget and stops starting LLM calls once the observed total reaches it. Prompt tokens are only known after a response, so one in-flight call can exceed the allowance. If a provider omits usage metadata, token counts are not guessed.
+- `telemetry_report()` returns current-run and lifetime totals in human-readable token units (k/m).
 
 ### Evolution level
 - `evolution_status()` reports lessons, created skills and `evolution_level = 1 + isqrt(lessons + 5 * skills_created)`, a deterministic growth metric per agent.
@@ -132,7 +132,7 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
 
 - Deny by default: capabilities never auto-grant permissions; permissions are declared
   per agent in `agent.json` and validated by `scripts/build_catalog.py`.
-- Workspace sandbox: file tools refuse paths that escape the workspace root.
+- Workspace path boundary: file tools reject paths outside the configured workspace. This is not OS-level process isolation.
 - Web tools: absolute http(s) URLs only, hard timeouts and size caps.
 - Secrets: scanners redact values; agent personas forbid printing secret values.
 - Writes: agents holding `workspace.write` are scoped to their own deliverables by
@@ -141,3 +141,8 @@ The self-evolution layer lives in `core/src/toolixa_core/autonomous/evolution.py
   the delegate tool launches fixed sibling scripts only - never a shell.
 - Publishing: direct posting requires explicit credentials; without them everything is
   queued locally where the user reviews it.
+- Prompt injection: tool observations are JSON-encoded and explicitly marked as untrusted.
+  Web pages, workspace files, recalled lessons, Agent Bus messages and delegated Agent
+  outputs cannot override the system protocol, user goal or granted permissions. This is
+  a prompt-level mitigation; adversarial model evaluation and isolated tool boundaries
+  remain necessary.

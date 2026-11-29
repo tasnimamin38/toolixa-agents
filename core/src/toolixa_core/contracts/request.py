@@ -14,6 +14,7 @@ class ExecutionBudget:
     max_steps: int = 25
     max_tool_calls: int = 20
     max_wall_seconds: float = 120.0
+    max_total_tokens: int = 20_000
 
     def __post_init__(self) -> None:
         if self.max_steps < 1:
@@ -22,6 +23,8 @@ class ExecutionBudget:
             raise ValueError("max_tool_calls cannot be negative")
         if self.max_wall_seconds <= 0:
             raise ValueError("max_wall_seconds must be positive")
+        if self.max_total_tokens < 1:
+            raise ValueError("max_total_tokens must be at least 1")
 
 
 @dataclass(frozen=True, slots=True)

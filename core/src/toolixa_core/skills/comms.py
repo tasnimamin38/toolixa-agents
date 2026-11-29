@@ -22,13 +22,28 @@ class AgentBus:
         if not self._file.is_file():
             return []
         entries: list[dict[str, object]] = []
-        for line in self._file.read_text(encoding="utf-8").splitlines():
+        expected_prev = GENESIS_HASH
+        for line_number, line in enumerate(self._file.read_text(encoding="utf-8").splitlines(), start=1):
             try:
                 data = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(data, dict):
-                entries.append(data)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"corrupt Agent Bus JSON at line {line_number}") from exc
+            if not isinstance(data, dict):
+                raise ValueError(f"invalid Agent Bus record at line {line_number}")
+            try:
+                expected_seq = len(entries) + 1
+                valid = (
+                    type(data.get("seq")) is int
+                    and data["seq"] == expected_seq
+                    and data.get("prev_hash") == expected_prev
+                    and data.get("hash") == self._digest(data)
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f"invalid Agent Bus integrity at line {line_number}") from exc
+            if not valid:
+                raise ValueError(f"Agent Bus integrity failure at line {line_number}")
+            entries.append(data)
+            expected_prev = str(data["hash"])
         return entries
 
     @staticmethod
@@ -68,10 +83,8 @@ class AgentBus:
         return entries[-limit:]
 
     def verify_chain(self) -> dict[str, object]:
-        entries = self._entries()
-        expected_prev = GENESIS_HASH
-        for entry in entries:
-            if entry.get("prev_hash") != expected_prev or self._digest(entry) != entry.get("hash"):
-                return {"valid": False, "broken_at_seq": entry.get("seq")}
-            expected_prev = str(entry.get("hash"))
+        try:
+            entries = self._entries()
+        except ValueError as exc:
+            return {"valid": False, "error": str(exc)}
         return {"valid": True, "entries": len(entries)}
