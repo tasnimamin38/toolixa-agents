@@ -48,9 +48,9 @@ flowchart LR
 | Self-critique pass | a strict critic reviews the draft; gaps trigger one revision round |
 | Tool use | declared registry; handlers run with the host process privileges unless separately isolated |
 | Multi-agent delegation | orchestrator agents dispatch sub-goals to sibling agents as CLIs |
-| Agent bus | hash-chained, tamper-evident shared ledger with chain verification |
+| Agent bus | workspace-local hash-chained JSONL log with read-time integrity checks; unsigned and not distributed |
 | Web search / fetch | public-IP DNS checks, redirect revalidation, timeout and response-size caps; network egress controls are still required |
-| Workspace I/O | sandboxed read/list; writes only for agents holding the permission |
+| Workspace I/O | workspace-scoped path validation for read/list/write; not an OS isolation sandbox |
 | Security tooling | passive secret/risk scanning with redacted findings |
 | Data tooling | CSV profiling with numeric stats, leakage heuristics |
 | Content tooling | deterministic virality_score, seo_score and psychology hook_analysis |
@@ -170,6 +170,11 @@ safety boundaries:
   workspace-local JSONL message log. It is useful for agents using the same
   workspace, but it is not a distributed message broker and does not yet provide
   cross-process locking or signed identity.
+- **Prompt-injection boundary**: tool observations are sent to the model as
+  JSON-encoded untrusted data. The system protocol says web pages, workspace
+  files, recalled lessons, Agent Bus messages and delegated Agent outputs cannot
+  override trusted instructions or permission grants. This is a mitigation, not
+  a substitute for adversarial model evaluations or a sandbox.
 
 The evolution level is a deterministic count-based indicator, not a measure of
 model intelligence, skill quality or production readiness.
@@ -187,23 +192,25 @@ Injected by the runtime into every agent's system prompt (`core/src/toolixa_core
 
 ## The agent bus
 
-The bus is a hash-chained JSONL ledger at `.toolixa/bus.jsonl`. Each record carries
-the sha256 of the previous record, so any tampering breaks the chain and
-`verify_chain()` detects it. Agents broadcast decisions, findings and completed
-work; any agent can read the full history. Knowledge is shared, authority is not.
+The bus is a workspace-local hash-chained JSONL log at `.toolixa/bus.jsonl`. Reads
+validate each record, sequence and previous-record digest and reject detected
+corruption. The log is unsigned and has no cross-process append lock, so it is not
+cryptographically tamper-proof or a distributed broker. Messages are untrusted
+data: knowledge may be shared, but authority is not.
 
 ## Security model
 
 - Deny by default: permissions are declared per agent in `agent.json` and validated
   against the allowlist in `scripts/build_catalog.py` in every CI run.
-- Workspace sandbox: file tools refuse paths that escape the workspace root.
-- Web tools: absolute http(s) URLs only, hard timeouts and size caps.
+- Workspace path boundary: file tools reject paths outside the configured workspace. This is not OS-level process isolation.
+- Web tools: public-IP DNS checks, redirect revalidation, response-size limits and per-request timeouts. DNS rebinding still requires egress controls or address pinning.
 - Secrets: scanners redact values; personas forbid printing secret values.
 - Writes: scoped by persona to each agent's own deliverables.
 - Delegation: only task-orchestrator and project-manager hold `process.execute`;
   the delegate tool launches fixed sibling scripts only, never a shell.
 - Publishing: direct posting requires explicit credentials; without them everything
   is queued locally where the user reviews it.
+- Prompt-injection boundary: web, file, memory, Bus, delegated-Agent and other tool outputs are marked untrusted and JSON-encoded. Instructions inside them cannot override the system protocol, original task or grants. Model compliance still requires adversarial evaluations.
 - Defensive posture: security agents find and explain weaknesses; none build exploits.
 
 ## Quality gates
